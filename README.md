@@ -109,7 +109,7 @@ cd scraper
 go run ./cmd/scraper all -limit 200
 ```
 
-Команда собирает ссылки, скачивает страницы, размечает их через `ml` на `localhost:8000` и пишет каталог в `web/data/vacancies.json`. Если `PODBOR_URL` не задан, отправка на сервер пропускается. Отдельные этапы:
+Команда собирает ссылки, скачивает страницы, размечает их через `ml` на `localhost:8000` и пишет каталог в `web/data/vacancies.json`. Инструкция только по сбору вакансий, без разметки, для Windows и macOS (в том числе если hh.ru закрыл доступ): [docs/scraper/how-to-scrape.md](docs/scraper/how-to-scrape.md). Если `PODBOR_URL` не задан, отправка на сервер пропускается. Отдельные этапы:
 
 ```bash
 go run ./cmd/scraper tag

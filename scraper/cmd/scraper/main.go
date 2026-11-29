@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,6 +21,7 @@ import (
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/export"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/fetch"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/httpx"
+	"github.com/AlexTihonow/PODBORpro/scraper/internal/labelset"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/links"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/logx"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/push"
@@ -34,7 +36,7 @@ var registry = map[string]func(sources.Getter) sources.Source{
 	habr.Code: func(g sources.Getter) sources.Source { return habr.New(g) },
 }
 
-const usage = `использование: scraper <links|fetch|tag|push|export|all> [флаги]
+const usage = `использование: scraper <links|fetch|tag|push|export|labelset|all> [флаги]
 
 флаги:
 `
@@ -44,11 +46,13 @@ type flags struct {
 	dataDir     string
 	profile     string
 	browser     bool
+	engine      string
 	limit       int
 	retryFailed bool
 	refetch     bool
 	since       string
 	exportPath  string
+	labelPath   string
 }
 
 func main() {
@@ -82,10 +86,12 @@ func newFlagSet(f *flags) *flag.FlagSet {
 	fs.StringVar(&f.dataDir, "data", "data", "папка с результатами этапов")
 	fs.StringVar(&f.profile, "profile", "normal", "normal — обычный запуск; bootstrap — первый сбор: вся выдача, bootstrap_queries, сайты параллельно")
 	fs.BoolVar(&f.browser, "browser", false, "открывать страницы в Chrome с окном; при проверке «не робот» ждать, пока вы её пройдёте")
+	fs.StringVar(&f.engine, "engine", "auto", "-browser: auto — Chrome, а если его нет, Safari (macOS); chrome; safari — обычный Safari через AppleScript")
 	fs.IntVar(&f.limit, "limit", 0, "fetch: не больше стольких страниц за запуск (0 — без ограничения)")
 	fs.BoolVar(&f.retryFailed, "retry-failed", false, "fetch: заново разобрать страницы из data/html/failed/")
 	fs.BoolVar(&f.refetch, "refetch", false, "fetch: скачать заново вакансии, скачанные за -since")
 	fs.StringVar(&f.since, "since", "7d", "fetch -refetch: за какой срок (7d, 36h)")
+	fs.StringVar(&f.labelPath, "label-out", "data/to-label.jsonl", "файл для ручной разметки (JSONL); fetch и all обновляют его после каждой вакансии, пустая строка — не вести")
 	fs.StringVar(&f.exportPath, "out", "../web/data/vacancies.json", "export: куда записать каталог для демо")
 	return fs
 }
@@ -124,15 +130,19 @@ type app struct {
 
 	bootstrap bool
 	browser   *httpx.Browser
+	safari    *httpx.Safari
 	tagPushMu sync.Mutex
 	siteMu    sync.Mutex
 }
 
 func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 	switch cmd {
-	case "links", "fetch", "tag", "push", "export", "all":
+	case "links", "fetch", "tag", "push", "export", "labelset", "all":
 	default:
-		return fmt.Errorf("неизвестная команда %q, нужна links, fetch, tag, push, export или all", cmd)
+		return fmt.Errorf("неизвестная команда %q, нужна links, fetch, tag, push, export, labelset или all", cmd)
+	}
+	if f.engine != "auto" && f.engine != "chrome" && f.engine != "safari" {
+		return fmt.Errorf("-engine: auto, chrome или safari, а не %q", f.engine)
 	}
 	if f.profile != "normal" && f.profile != "bootstrap" {
 		return fmt.Errorf("-profile: normal или bootstrap, а не %q", f.profile)
@@ -148,6 +158,9 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 	log.Info("запуск", "command", cmd, "profile", f.profile, "data", f.dataDir, "limit", f.limit,
 		"laya", cfg.LayaURL, "push", cfg.PodborURL != "")
 	a := &app{f: f, cfg: cfg, st: st, log: log, start: time.Now().UTC(), bootstrap: f.profile == "bootstrap"}
+	if (cmd == "fetch" || cmd == "all") && f.labelPath != "" {
+		a.watchLabelset()
+	}
 	defer func() { log.Info("готово", "took", time.Since(a.start).Round(time.Second).String()) }()
 	if cmd == "links" || cmd == "fetch" || cmd == "all" {
 		if err := a.openSites(); err != nil {
@@ -174,6 +187,8 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 	case "export":
 		defer logx.Group("export")()
 		return export.Run(st, f.exportPath, log)
+	case "labelset":
+		return labelset.Run(st, f.labelPath, log)
 	}
 
 	a.stageLinks(ctx)
@@ -199,15 +214,9 @@ func (a *app) openSites() error {
 		}
 	}
 	if needBrowser {
-		b, err := httpx.NewBrowser(httpx.BrowserOptions{
-			UserAgent:  a.cfg.UserAgent,
-			ProfileDir: filepath.Join(a.f.dataDir, "browser_profile"),
-			Window:     a.f.browser,
-		})
-		if err != nil {
+		if err := a.openBrowser(); err != nil {
 			return err
 		}
-		a.browser = b
 	}
 	for _, sc := range a.cfg.Sources {
 		if !sc.IsEnabled() {
@@ -219,8 +228,13 @@ func (a *app) openSites() error {
 		}
 		opt := httpx.Options{UserAgent: a.cfg.UserAgent, PauseMin: a.cfg.Pause.Min, PauseMax: a.cfg.Pause.Max,
 			Log: a.log.With("source", sc.Code)}
-		if a.browser != nil && (a.f.browser || sc.Render == "browser") {
-			opt.Render = a.browser.Tab()
+		if a.f.browser || sc.Render == "browser" {
+			switch {
+			case a.safari != nil:
+				opt.Render = a.safari
+			case a.browser != nil:
+				opt.Render = a.browser.Tab()
+			}
 		}
 		get := httpx.New(opt)
 		a.sites = append(a.sites, &site{code: sc.Code, cfg: sc, src: mk(get), get: get})
@@ -228,6 +242,64 @@ func (a *app) openSites() error {
 	if len(a.sites) == 0 {
 		return errors.New("sources.yaml: нет включённых источников")
 	}
+	return nil
+}
+
+// watchLabelset держит файл для разметки в актуальном состоянии: пишет его
+// сразу и переписывает после каждой новой или изменённой вакансии.
+func (a *app) watchLabelset() {
+	var mu sync.Mutex
+	var lastErr string
+	update := func(vs []sources.Vacancy) {
+		mu.Lock()
+		defer mu.Unlock()
+		err := labelset.Sync(a.f.labelPath, vs)
+		switch {
+		case err != nil && err.Error() != lastErr:
+			a.log.Warn("файл для разметки не обновлён", "out", a.f.labelPath, "err", err)
+		case err == nil && lastErr != "":
+			a.log.Info("файл для разметки снова обновляется", "out", a.f.labelPath)
+		}
+		lastErr = ""
+		if err != nil {
+			lastErr = err.Error()
+		}
+	}
+	update(a.st.Vacancies(nil))
+	a.st.OnVacancies = update
+}
+
+// openBrowser запускает движок из -engine. В режиме auto сначала пробует Chrome,
+// а на macOS без Chrome переходит на Safari.
+func (a *app) openBrowser() error {
+	if a.f.engine == "safari" {
+		sf, err := httpx.NewSafari(nil)
+		if err != nil {
+			return err
+		}
+		a.safari = sf
+		return nil
+	}
+	b, err := httpx.NewBrowser(httpx.BrowserOptions{
+		UserAgent:  a.cfg.UserAgent,
+		ProfileDir: filepath.Join(a.f.dataDir, "browser_profile"),
+		Window:     a.f.browser,
+	})
+	if err == nil {
+		a.browser = b
+		a.log.Info("браузер", "engine", "chrome")
+		return nil
+	}
+	if a.f.engine == "chrome" || runtime.GOOS != "darwin" {
+		return err
+	}
+	a.log.Warn("Chrome не запустился, открываю Safari", "err", err)
+	sf, serr := httpx.NewSafari(nil)
+	if serr != nil {
+		return errors.Join(err, serr)
+	}
+	a.safari = sf
+	a.log.Info("браузер", "engine", "safari")
 	return nil
 }
 

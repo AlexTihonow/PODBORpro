@@ -47,6 +47,9 @@ const BlocksToSuspend = 3
 type Store struct {
 	Dir string
 	Now func() time.Time
+	// OnVacancies вызывается после каждого сохранения новой или изменённой
+	// вакансии со снимком всех вакансий (вне блокировки).
+	OnVacancies func([]sources.Vacancy)
 
 	mu        sync.Mutex
 	links     linksFile
@@ -244,6 +247,14 @@ func (u Upsert) String() string {
 }
 
 func (s *Store) PutVacancy(v sources.Vacancy) (Upsert, error) {
+	res, snap, err := s.putVacancy(v)
+	if err == nil && res != Unchanged && s.OnVacancies != nil {
+		s.OnVacancies(snap)
+	}
+	return res, err
+}
+
+func (s *Store) putVacancy(v sources.Vacancy) (Upsert, []sources.Vacancy, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	res := Created
@@ -261,7 +272,14 @@ func (s *Store) PutVacancy(v sources.Vacancy) (Upsert, error) {
 		s.vacIdx[v.Key()] = len(s.vacancies.Vacancies)
 		s.vacancies.Vacancies = append(s.vacancies.Vacancies, v)
 	}
-	return res, s.saveVacancies()
+	if err := s.saveVacancies(); err != nil {
+		return res, nil, err
+	}
+	var snap []sources.Vacancy
+	if s.OnVacancies != nil && res != Unchanged {
+		snap = slices.Clone(s.vacancies.Vacancies)
+	}
+	return res, snap, nil
 }
 
 func (s *Store) Vacancies(keep func(sources.Vacancy) bool) []sources.Vacancy {
