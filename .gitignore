@@ -25,3 +25,6 @@ web/404.html
 
 .env.*
 !.env.example
+research/bert/test_unlabeled.jsonl	
+research/bert/out/
+research/.venv/
