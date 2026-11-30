@@ -21,6 +21,9 @@ import {
   workFormatLabel,
 } from "../../ui/components.js";
 
+// Сколько вакансий показывать на одной странице ленты.
+const PER_PAGE = 30;
+
 export async function renderFeedPage(isCurrent) {
   const preview = previewState();
   const main = mountShell("feed", `${hero(null)}${feedSkeleton()}`);
@@ -73,14 +76,82 @@ export async function renderFeedPage(isCurrent) {
     return;
   }
 
+  const pages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+  const page = Math.min(currentPage(), pages);
+  const pageItems = items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
   main.innerHTML = `
     ${hero(feed)}
     ${simplified ? alert("warning", "Подбор упрощён: сервис подбора временно недоступен, поэтому вакансии подобраны только по навыкам и фильтрам — без смысловой близости.") : ""}
     <div class="feed-grid">
-      ${items.map((item, index) => vacancyCard(item, index)).join("")}
+      ${pageItems.map((item, index) => vacancyCard(item, index)).join("")}
     </div>
+    ${pagination(page, pages)}
   `;
-  bindDraftTracking(main, items);
+  bindDraftTracking(main, pageItems);
+  bindPagination(main);
+}
+
+function currentPage() {
+  const page = Number.parseInt(new URLSearchParams(location.search).get("page") ?? "1", 10);
+  return Number.isFinite(page) && page > 0 ? page : 1;
+}
+
+function pageHref(page) {
+  const params = new URLSearchParams(location.search);
+  if (page > 1) params.set("page", String(page));
+  else params.delete("page");
+  const query = params.toString();
+  return `${getPathname()}${query ? `?${query}` : ""}`;
+}
+
+// Номера страниц: первая, последняя и соседи текущей, пропуски — «…».
+function pageNumbers(page, pages) {
+  const wanted = new Set([1, pages, page - 1, page, page + 1]);
+  const list = [...wanted].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out = [];
+  list.forEach((n, i) => {
+    if (i > 0 && n - list[i - 1] > 1) out.push(null);
+    out.push(n);
+  });
+  return out;
+}
+
+function pagination(page, pages) {
+  if (pages <= 1) return "";
+  const link = (n, label, extra = "") => {
+    const to = pageHref(n);
+    return `<a class="pagination__item ${extra}" href="${withBase(to)}" data-page-link data-to="${to}" aria-label="${esc(label)}">`;
+  };
+  const prev =
+    page > 1
+      ? `${link(page - 1, "Предыдущая страница", "pagination__item--nav")}${icon("back")}<span>Назад</span></a>`
+      : `<span class="pagination__item pagination__item--nav is-disabled" aria-disabled="true">${icon("back")}<span>Назад</span></span>`;
+  const next =
+    page < pages
+      ? `${link(page + 1, "Следующая страница", "pagination__item--nav")}<span>Вперёд</span>${icon("arrow")}</a>`
+      : `<span class="pagination__item pagination__item--nav is-disabled" aria-disabled="true"><span>Вперёд</span>${icon("arrow")}</span>`;
+  const numbers = pageNumbers(page, pages)
+    .map((n) => {
+      if (n === null) return `<span class="pagination__gap">…</span>`;
+      if (n === page) return `<span class="pagination__item is-current" aria-current="page">${n}</span>`;
+      return `${link(n, `Страница ${n}`)}${n}</a>`;
+    })
+    .join("");
+  return `<nav class="pagination" aria-label="Страницы вакансий" data-testid="feed-pagination">
+    ${prev}<div class="pagination__pages">${numbers}</div>${next}
+  </nav>`;
+}
+
+function bindPagination(main) {
+  main.querySelectorAll("[data-page-link]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(link.dataset.to);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
 }
 
 // Клик по вакансии в ленте кладёт её в «Черновик» на доске откликов (сервер
@@ -111,7 +182,12 @@ function hero(feed) {
   const strong = items.filter((item) => item.score >= 0.7).length;
   // feed.total counts every matching vacancy; items holds only the best of them.
   const total = Math.max(feed?.total ?? 0, items.length);
-  const shownNote = total > items.length ? ` Показываем ${items.length} лучших из ${total}.` : "";
+  const shownNote =
+    total > items.length
+      ? ` Показываем ${items.length} лучших из ${total}.`
+      : items.length > PER_PAGE
+        ? ` По ${PER_PAGE} на странице.`
+        : "";
 
   return `<section class="page-hero">
     <div class="page-hero__text">

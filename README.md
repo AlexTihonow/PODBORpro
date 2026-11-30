@@ -61,7 +61,7 @@ docker compose up -d db                       # PostgreSQL на localhost:5433
 cd server && DATABASE_URL=postgres://podbor:podbor@localhost:5433/podbor?sslmode=disable go run ./cmd/server
 ```
 
-Открыть http://localhost:8080. Для правки клиента без перезапуска сервера есть dev-сервер с прокси `/api` на Go-сервер (без `API_URL` он работает в демо-режиме):
+Открыть http://localhost:8080. Для правки клиента без перезапуска сервера есть dev-сервер `node web/dev-server.mjs` (порт 5173): если Go-сервер отвечает на `localhost:8080`, он сам проксирует `/api` на него и регистрация сохраняется в базе; если нет — включается демо-режим. `DEMO=1` — всегда демо (так запускаются e2e-тесты). Другой адрес сервера:
 
 ```bash
 API_URL=http://localhost:8080 PORT=5175 node web/dev-server.mjs

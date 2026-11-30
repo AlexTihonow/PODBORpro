@@ -6,9 +6,28 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 5173);
-// API_URL=http://localhost:8080 — проксировать /api на Go-сервер и работать с
-// настоящей базой. Без API_URL клиент работает в демо-режиме (заглушки в браузере).
-const apiUrl = process.env.API_URL ? new URL(process.env.API_URL) : null;
+// Связь с базой идёт через Go-сервер: dev-сервер проксирует /api на него, и
+// регистрация, вход и профиль сохраняются в PostgreSQL.
+//   API_URL=http://host:port — свой адрес Go-сервера (всегда проксировать);
+//   без API_URL — http://localhost:8080, если он отвечает на /api/v1/health,
+//   иначе демо-режим (заглушки в браузере);
+//   DEMO=1 — всегда демо-режим (так запускают e2e-тесты).
+const forceDemo = ["1", "true", "yes"].includes(String(process.env.DEMO ?? "").toLowerCase());
+const explicitApi = Boolean(process.env.API_URL);
+const apiUrl = forceDemo ? null : new URL(process.env.API_URL || "http://localhost:8080");
+let apiLive = explicitApi;
+
+function checkApi() {
+  if (!apiUrl || explicitApi) return Promise.resolve(apiLive);
+  return fetch(new URL("/api/v1/health", apiUrl), { signal: AbortSignal.timeout(1500) })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .then((live) => {
+      if (live !== apiLive) console.log(live ? `API → ${apiUrl.origin} (база подключена)` : "API недоступен — демо-режим");
+      apiLive = live;
+      return live;
+    });
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -44,9 +63,10 @@ function proxy(request, response) {
   request.pipe(upstream);
 }
 
-function sendIndex(response, file) {
+async function sendIndex(response, file) {
+  await checkApi();
   let html = readFileSync(file, "utf8");
-  if (apiUrl) {
+  if (apiLive) {
     html = html.replace("<head>", `<head>\n    <script>window.PODBOR_CONFIG = { useStubs: false };</script>`);
   }
   response.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-store" });
@@ -57,7 +77,7 @@ const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://localhost");
   const pathname = decodeURIComponent(url.pathname);
 
-  if (apiUrl && (pathname === "/api" || pathname.startsWith("/api/"))) {
+  if (apiUrl && (apiLive || explicitApi) && (pathname === "/api" || pathname.startsWith("/api/"))) {
     proxy(request, response);
     return;
   }
@@ -77,7 +97,7 @@ const server = createServer((request, response) => {
   }
 
   if (file === join(root, "index.html")) {
-    sendIndex(response, file);
+    void sendIndex(response, file);
     return;
   }
 
@@ -88,7 +108,8 @@ const server = createServer((request, response) => {
   createReadStream(file).pipe(response);
 });
 
-server.listen(port, () => {
-  const mode = apiUrl ? `API → ${apiUrl.origin}` : "демо-режим";
+server.listen(port, async () => {
+  await checkApi();
+  const mode = apiLive ? `API → ${apiUrl.origin}, база подключена` : forceDemo ? "демо-режим (DEMO=1)" : `демо-режим: ${apiUrl.origin} не отвечает`;
   console.log(`ПОДБОРпро: http://localhost:${port} (${mode})`);
 });

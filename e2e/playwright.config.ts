@@ -20,7 +20,7 @@ export default defineConfig({
     : {
         command: "node ../web/dev-server.mjs",
         url: baseURL,
-        env: { PORT: String(DEMO_PORT) },
+        env: { PORT: String(DEMO_PORT), DEMO: "1" },
         reuseExistingServer: !process.env.CI,
       },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
