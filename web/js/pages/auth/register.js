@@ -1,6 +1,7 @@
 import { ApiError, register } from "../../api/index.js";
-import { navigate, withBase } from "../../core/router.js";
+import { getNavState, navigate, withBase } from "../../core/router.js";
 import { mountPublic } from "../../ui/shell.js";
+import { alert } from "../../ui/components.js";
 import {
   apiErrorAlert,
   authLayout,
@@ -16,6 +17,10 @@ import {
 } from "./form.js";
 
 export function renderRegisterPage() {
+  const state = getNavState() ?? {};
+  const prefillEmail = new URLSearchParams(location.search).get("email") ?? state.email ?? "";
+  const prefillPassword = typeof state.password === "string" ? state.password : "";
+
   const root = mountPublic(
     authLayout({
       title: "Регистрация",
@@ -30,6 +35,7 @@ export function renderRegisterPage() {
           iconName: "mail",
           autocomplete: "email",
           placeholder: "ivan@mail.ru",
+          value: prefillEmail,
           testId: "register-email",
           extra: `<span class="field__hint" data-email-link hidden></span>`,
         })}
@@ -59,6 +65,17 @@ export function renderRegisterPage() {
   const name = bindField(root, "name", validators.name);
   const password = bindField(root, "password", validators.password);
   bindPasswordToggle(root);
+
+  if (state.notFound) {
+    formError.innerHTML = alert("info", "Аккаунт с такой почтой не найден — зарегистрируйтесь, данные уже заполнены.", 'data-testid="register-notice"');
+  }
+  if (prefillPassword) {
+    password.input.value = prefillPassword;
+    // Пароль подставили — убираем его из history.state, чтобы «Назад/Вперёд» его не хранили.
+    // replaceState напрямую, без роутера: иначе страница перерисуется и пароль пропадёт.
+    history.replaceState({ email: prefillEmail }, "", location.href);
+    name.input.focus();
+  }
 
   email.input.addEventListener("input", () => {
     emailLink.hidden = true;

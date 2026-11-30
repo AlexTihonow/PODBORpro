@@ -35,6 +35,15 @@ test("Ошибка входа очищает поле пароля и показ
   await expect(page.getByTestId("login-password")).toHaveValue("");
 });
 
+test("Вход с незарегистрированной почтой ведёт на регистрацию с заполненными полями", async ({ page }) => {
+  test.skip(realServer, "демо-почта new@ есть только на заглушке");
+  await signIn(page, "new@example.com", "password123");
+  await expect(page).toHaveURL(/.*\/register\?email=new%40example\.com/);
+  await expect(page.getByTestId("register-notice")).toBeVisible();
+  await expect(page.getByTestId("register-email")).toHaveValue("new@example.com");
+  await expect(page.getByTestId("register-password")).toHaveValue("password123");
+});
+
 test("Лента демо показывает собранные вакансии", async ({ page }) => {
   test.skip(realServer, "только для статического демо");
   await signIn(page, "test@example.com", "password123");

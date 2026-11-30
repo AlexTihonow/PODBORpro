@@ -107,24 +107,18 @@ func TestRegisterAndLogin(t *testing.T) {
 		}
 	})
 
-	var wrongPass, unknownEmail []byte
 	t.Run("вход с неверным паролем → 401", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "ivan@mail.ru", "password": "wrong-pass"}`)
 		if resp.StatusCode != 401 || errorCode(t, body) != "invalid_credentials" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
-		wrongPass = body
 	})
-	t.Run("вход с неизвестной почтой → тот же ответ", func(t *testing.T) {
+	t.Run("вход с неизвестной почтой → 404 account_not_found", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "nobody@mail.ru", "password": "wrong-pass"}`)
-		if resp.StatusCode != 401 {
+		if resp.StatusCode != 404 || errorCode(t, body) != "account_not_found" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
-		unknownEmail = body
 	})
-	if string(wrongPass) != string(unknownEmail) {
-		t.Errorf("ответы различаются — по ним можно узнать, кто зарегистрирован:\n%s\n%s", wrongPass, unknownEmail)
-	}
 }
 
 func TestRegisterDefaultName(t *testing.T) {

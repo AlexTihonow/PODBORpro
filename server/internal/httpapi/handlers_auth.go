@@ -52,8 +52,9 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s, err := a.Auth.Login(r.Context(), req.Email, req.Password)
 	switch {
+	case errors.Is(err, auth.ErrAccountNotFound):
+		writeError(w, http.StatusNotFound, "account_not_found", "Аккаунт с такой почтой не найден")
 	case errors.Is(err, auth.ErrInvalidCredentials):
-
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "Неверная почта или пароль")
 	case err != nil:
 		a.Log.Error("login", "err", err)

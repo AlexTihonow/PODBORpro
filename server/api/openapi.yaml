@@ -101,8 +101,8 @@ paths:
       operationId: login
       summary: Вход, в ответ — токен доступа
       description: |
-        Токен действует 24 часа, продления нет. При неверной почте и при неверном пароле
-        ответ одинаковый — по нему нельзя узнать, зарегистрирован ли человек.
+        Токен действует 24 часа, продления нет. Если аккаунта с такой почтой нет,
+        ответ 404 `account_not_found` — клиент переводит человека на регистрацию.
       security: []
       requestBody:
         required: true
@@ -128,6 +128,12 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: invalid_credentials, message: Неверная почта или пароль } }
+        "404":
+          description: Аккаунт с такой почтой не найден (код `account_not_found`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: { code: account_not_found, message: Аккаунт с такой почтой не найден } }
 
   /me:
     get:

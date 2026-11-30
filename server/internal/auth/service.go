@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/mail"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -24,6 +23,8 @@ const (
 var (
 	ErrEmailTaken         = errors.New("auth: email taken")
 	ErrInvalidCredentials = errors.New("auth: invalid credentials")
+	// ErrAccountNotFound — на эту почту аккаунт не зарегистрирован.
+	ErrAccountNotFound = errors.New("auth: account not found")
 )
 
 type ValidationError struct{ Message string }
@@ -76,9 +77,7 @@ func (s *Service) Register(ctx context.Context, email, password, fullName string
 func (s *Service) Login(ctx context.Context, email, password string) (Session, error) {
 	u, err := s.store.GetUserByEmail(ctx, normalizeEmail(email))
 	if errors.Is(err, store.ErrNotFound) {
-
-		_ = bcrypt.CompareHashAndPassword(dummyHash(), []byte(password))
-		return Session{}, ErrInvalidCredentials
+		return Session{}, ErrAccountNotFound
 	}
 	if err != nil {
 		return Session{}, err
@@ -93,11 +92,6 @@ func (s *Service) session(u store.User) (Session, error) {
 	tok, exp, err := s.tokens.Issue(Claims{UserID: u.ID, IsAdmin: u.IsAdmin})
 	return Session{User: u, Token: tok, ExpiresAt: exp}, err
 }
-
-var dummyHash = sync.OnceValue(func() []byte {
-	h, _ := bcrypt.GenerateFromPassword([]byte("dummy-password"), bcryptCost)
-	return h
-})
 
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))

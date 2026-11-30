@@ -7,6 +7,8 @@ const DEMO_USER = { id: 42, email: "ivan@mail.ru", full_name: "Иван Петр
 const DEFAULT_FULL_NAME = "Соискатель";
 const TAKEN_EMAILS = new Set(["taken@mail.ru", "taken@example.com"]);
 const SESSION_DAYS = 7;
+// В демо-режиме «незарегистрированные» почты: new@…, nobody@…
+const UNKNOWN_EMAIL = /^(new|nobody)@/;
 
 const DEFAULT_PROFILE = {
   target_title: "Backend-разработчик на Go",
@@ -31,6 +33,9 @@ export function login(body) {
   const email = normalizeEmail(body.email);
   if (!email || email.startsWith("wrong@")) {
     throw new ApiError(401, "invalid_credentials", "Неверная почта или пароль");
+  }
+  if (UNKNOWN_EMAIL.test(email)) {
+    throw new ApiError(404, "account_not_found", "Аккаунт с такой почтой не найден");
   }
   const known = getStoredUser();
   const fullName = known?.email === email ? known.full_name : DEMO_USER.full_name;
