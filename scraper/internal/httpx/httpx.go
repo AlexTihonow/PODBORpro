@@ -42,9 +42,13 @@ type Options struct {
 	RetryAfter time.Duration
 	Retries    int
 	Render     Renderer
-	HTTP       *http.Client
-	Sleep      func(ctx context.Context, d time.Duration) error
-	Log        *slog.Logger
+	// Fallback вызывается, когда сайт заблокировал обычный HTTP-запрос
+	// (403 или проверка «не робот»). Он возвращает браузер с окном, в котором
+	// можно пройти проверку; дальше все запросы сайта идут через него.
+	Fallback func() (Renderer, error)
+	HTTP     *http.Client
+	Sleep    func(ctx context.Context, d time.Duration) error
+	Log      *slog.Logger
 }
 
 const maxBody = 15 << 20
@@ -182,7 +186,29 @@ func (c *Client) Get(ctx context.Context, rawURL string) (Response, error) {
 		c.opt.Log.Debug("запрещено robots.txt", "url", rawURL)
 		return Response{}, ErrDisallowed
 	}
+	resp, err := c.get(ctx, rawURL)
+	if errors.Is(err, ErrBlocked) && ctx.Err() == nil && c.switchToBrowser() {
+		return c.get(ctx, rawURL)
+	}
+	return resp, err
+}
 
+// switchToBrowser переводит клиент с HTTP на браузер из Options.Fallback.
+func (c *Client) switchToBrowser() bool {
+	if c.opt.Render != nil || c.opt.Fallback == nil {
+		return false
+	}
+	r, err := c.opt.Fallback()
+	if err != nil {
+		c.opt.Log.Warn("браузер для проверки «не робот» не открылся", "err", err)
+		return false
+	}
+	c.opt.Log.Warn("сайт заблокировал запрос, дальше открываю страницы в браузере")
+	c.opt.Render = r
+	return true
+}
+
+func (c *Client) get(ctx context.Context, rawURL string) (Response, error) {
 	log := c.opt.Log
 	var lastErr error
 	for attempt := range c.opt.Retries {
@@ -225,7 +251,7 @@ func (c *Client) Get(ctx context.Context, rawURL string) (Response, error) {
 		case resp.Status >= 500:
 			lastErr = fmt.Errorf("ответ %d", resp.Status)
 			continue
-		case IsCaptcha(resp.Body):
+		case isCaptchaPage(resp):
 			log.Warn("проверка «не робот»", "url", rawURL)
 			return Response{}, ErrBlocked
 		}
@@ -285,6 +311,16 @@ func IsCaptcha(body []byte) bool {
 	t := bytes.ToLower(m[1])
 	return bytes.Contains(t, []byte("не робот")) || bytes.Contains(t, []byte("captcha")) ||
 		bytes.Contains(t, []byte("капча"))
+}
+
+// isCaptchaPage узнаёт проверку по заголовку или по адресу, на который
+// перенаправил сайт (hh.ru уводит на /account/captcha).
+func isCaptchaPage(r Response) bool {
+	if IsCaptcha(r.Body) {
+		return true
+	}
+	u, err := url.Parse(r.URL)
+	return err == nil && isCaptchaURL(u)
 }
 
 func isCaptchaURL(u *url.URL) bool {

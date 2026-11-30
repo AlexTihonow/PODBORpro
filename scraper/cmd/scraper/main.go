@@ -131,6 +131,7 @@ type app struct {
 	bootstrap bool
 	browser   *httpx.Browser
 	safari    *httpx.Safari
+	browserMu sync.Mutex
 	tagPushMu sync.Mutex
 	siteMu    sync.Mutex
 }
@@ -214,7 +215,7 @@ func (a *app) openSites() error {
 		}
 	}
 	if needBrowser {
-		if err := a.openBrowser(); err != nil {
+		if err := a.openBrowser(a.f.browser); err != nil {
 			return err
 		}
 	}
@@ -235,6 +236,9 @@ func (a *app) openSites() error {
 			case a.browser != nil:
 				opt.Render = a.browser.Tab()
 			}
+		}
+		if opt.Render == nil && interactive() {
+			opt.Fallback = a.windowRenderer
 		}
 		get := httpx.New(opt)
 		a.sites = append(a.sites, &site{code: sc.Code, cfg: sc, src: mk(get), get: get})
@@ -269,9 +273,38 @@ func (a *app) watchLabelset() {
 	a.st.OnVacancies = update
 }
 
+// interactive сообщает, запущен ли сборщик из терминала: только тогда есть
+// кому пройти проверку «не робот» в окне браузера.
+func interactive() bool {
+	fi, err := os.Stdin.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+// windowRenderer открывает браузер с окном, когда сайт заблокировал HTTP-запрос,
+// чтобы проверку «не робот» можно было пройти руками.
+func (a *app) windowRenderer() (httpx.Renderer, error) {
+	a.browserMu.Lock()
+	defer a.browserMu.Unlock()
+	switch {
+	case a.safari != nil:
+		return a.safari, nil
+	case a.browser != nil && a.browser.Window():
+		return a.browser.Tab(), nil
+	case a.browser != nil:
+		return nil, errors.New("Chrome уже запущен без окна; запустите с -browser")
+	}
+	if err := a.openBrowser(true); err != nil {
+		return nil, err
+	}
+	if a.safari != nil {
+		return a.safari, nil
+	}
+	return a.browser.Tab(), nil
+}
+
 // openBrowser запускает движок из -engine. В режиме auto сначала пробует Chrome,
 // а на macOS без Chrome переходит на Safari.
-func (a *app) openBrowser() error {
+func (a *app) openBrowser(window bool) error {
 	if a.f.engine == "safari" {
 		sf, err := httpx.NewSafari(nil)
 		if err != nil {
@@ -283,7 +316,7 @@ func (a *app) openBrowser() error {
 	b, err := httpx.NewBrowser(httpx.BrowserOptions{
 		UserAgent:  a.cfg.UserAgent,
 		ProfileDir: filepath.Join(a.f.dataDir, "browser_profile"),
-		Window:     a.f.browser,
+		Window:     window,
 	})
 	if err == nil {
 		a.browser = b

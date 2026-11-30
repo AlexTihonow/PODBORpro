@@ -197,6 +197,42 @@ func TestGetBlocked(t *testing.T) {
 	}
 }
 
+type fakeRender struct{ urls []string }
+
+func (f *fakeRender) Render(_ context.Context, url string) (Response, error) {
+	f.urls = append(f.urls, url)
+	return Response{Status: 200, Body: []byte("<html><title>ok</title></html>"), URL: url}, nil
+}
+
+func TestGetBlockedSwitchesToBrowser(t *testing.T) {
+	c, srv, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/robots.txt" {
+			http.NotFound(w, r)
+			return
+		}
+		w.WriteHeader(http.StatusForbidden)
+	})
+	r := &fakeRender{}
+	calls := 0
+	c.opt.Fallback = func() (Renderer, error) { calls++; return r, nil }
+	ctx := context.Background()
+	for _, p := range []string{"/a", "/b"} {
+		resp, err := c.Get(ctx, srv.URL+p)
+		if err != nil || resp.Status != 200 {
+			t.Fatalf("%s: %v %v", p, resp.Status, err)
+		}
+	}
+	if calls != 1 || len(r.urls) != 2 {
+		t.Fatalf("Fallback вызван %d раз, браузер открыл %v", calls, r.urls)
+	}
+}
+
+func TestIsCaptchaPageByURL(t *testing.T) {
+	if !isCaptchaPage(Response{URL: "https://hh.ru/account/captcha?backurl=%2Fvacancy%2F1"}) {
+		t.Fatal("не узнали проверку по адресу")
+	}
+}
+
 func TestGetRetries5xxAndReturns404(t *testing.T) {
 	calls := 0
 	c, srv, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {

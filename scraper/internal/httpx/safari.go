@@ -52,7 +52,7 @@ func (s *Safari) Render(ctx context.Context, url string) (Response, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	resp, err := s.open(ctx, url)
-	if err != nil || !IsCaptcha(resp.Body) {
+	if err != nil || !isCaptchaPage(resp) {
 		return resp, err
 	}
 	if err := s.prompt.Wait("Сайт показал проверку «не робот». Пройдите её в окне Safari и нажмите Enter"); err != nil {

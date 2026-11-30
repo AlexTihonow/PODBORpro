@@ -57,6 +57,9 @@ func NewBrowser(opt BrowserOptions) (*Browser, error) {
 
 func (b *Browser) Close() { b.cancel() }
 
+// Window сообщает, открыт ли Chrome с окном.
+func (b *Browser) Window() bool { return b.window }
+
 type Tab struct {
 	b   *Browser
 	ctx context.Context
@@ -69,7 +72,7 @@ func (b *Browser) Tab() *Tab {
 
 func (t *Tab) Render(ctx context.Context, url string) (Response, error) {
 	resp, err := t.open(ctx, url)
-	if err != nil || !IsCaptcha(resp.Body) || !t.b.window {
+	if err != nil || !isCaptchaPage(resp) || !t.b.window {
 		return resp, err
 	}
 	if err := t.b.prompt.Wait("Сайт показал проверку «не робот». Пройдите её в окне Chrome и нажмите Enter"); err != nil {
