@@ -26,3 +26,5 @@ web/404.html
 .env.*
 !.env.example
 *.jsonl
+.claude
+**/rubert_integration/
