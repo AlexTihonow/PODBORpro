@@ -251,9 +251,11 @@ function bindBoard(board) {
 
 function bindDrag(main, onDrop) {
   let drag = null;
+  let settling = false;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   main.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || event.target.closest("button")) return;
+    if (settling || event.button !== 0 || event.target.closest("button")) return;
     const card = event.target.closest(".app-card[data-card]");
     if (!card) return;
     drag = { card, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, active: false };
@@ -266,7 +268,8 @@ function bindDrag(main, onDrop) {
       startDrag(event);
     }
     event.preventDefault();
-    moveGhost(event);
+    drag.pointerX = event.clientX;
+    drag.pointerY = event.clientY;
     updateDropTarget(event);
   });
 
@@ -278,7 +281,7 @@ function bindDrag(main, onDrop) {
 
   main.addEventListener("pointercancel", () => {
     if (drag?.active) finishDrag(false);
-    drag = null;
+    else drag = null;
   });
 
   main.addEventListener(
@@ -321,15 +324,32 @@ function bindDrag(main, onDrop) {
       placeholder,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
+      x: rect.left,
+      y: rect.top,
+      tilt: 0,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
     });
     main.querySelector("[data-board]")?.classList.add("board--dragging");
     try {
       card.setPointerCapture(event.pointerId);
     } catch {}
+    drag.frame = requestAnimationFrame(followPointer);
   }
 
-  function moveGhost(event) {
-    drag.ghost.style.transform = `translate(${event.clientX - drag.offsetX}px, ${event.clientY - drag.offsetY}px) rotate(2deg)`;
+  // Призрак догоняет курсор с небольшим сглаживанием и наклоняется в сторону движения.
+  function followPointer() {
+    if (!drag?.active) return;
+    const targetX = drag.pointerX - drag.offsetX;
+    const targetY = drag.pointerY - drag.offsetY;
+    const ease = reducedMotion.matches ? 1 : 0.35;
+    const dx = targetX - drag.x;
+    drag.x += dx * ease;
+    drag.y += (targetY - drag.y) * ease;
+    const tilt = reducedMotion.matches ? 2 : Math.max(-6, Math.min(6, 2 + dx * 0.08));
+    drag.tilt += (tilt - drag.tilt) * 0.2;
+    drag.ghost.style.transform = `translate3d(${drag.x}px, ${drag.y}px, 0) rotate(${drag.tilt.toFixed(2)}deg)`;
+    drag.frame = requestAnimationFrame(followPointer);
   }
 
   function updateDropTarget(event) {
@@ -342,15 +362,41 @@ function bindDrag(main, onDrop) {
     if (!column) return;
     column.classList.add("board-column--over");
 
+    // Позиции берём из раскладки (offsetTop), а не из getBoundingClientRect: иначе
+    // анимация сдвига соседей влияет на выбор места, и заглушка прыгает туда-обратно.
     const body = column.querySelector("[data-drop]");
-    const before = [...body.querySelectorAll(".app-card[data-card]:not(.app-card--dragging)")].find((other) => {
-      const rect = other.getBoundingClientRect();
-      return event.clientY < rect.top + rect.height / 2;
+    const bodyTop = body.getBoundingClientRect().top;
+    const before = [...body.querySelectorAll(".app-card[data-card]:not(.app-card--dragging)")].find(
+      (other) => event.clientY < bodyTop + other.offsetTop + other.offsetHeight / 2,
+    );
+    const anchor = before ?? body.querySelector(".board-empty");
+    if (drag.placeholder.nextElementSibling === anchor && drag.placeholder.parentElement === body) return;
+
+    const from = drag.placeholder.parentElement;
+    animateShift([from, body], () => {
+      anchor.before(drag.placeholder);
+      syncEmptyHints();
     });
-    const empty = body.querySelector(".board-empty");
-    if (before) before.before(drag.placeholder);
-    else empty.before(drag.placeholder);
-    syncEmptyHints();
+  }
+
+  // FLIP: запоминаем, где карточки были, переставляем заглушку и плавно доводим их до нового места.
+  function animateShift(bodies, mutate) {
+    const cards = [...new Set(bodies)].flatMap((body) => [
+      ...body.querySelectorAll(".app-card[data-card]:not(.app-card--dragging), .app-card-placeholder"),
+    ]);
+    const first = new Map(cards.map((el) => [el, el.getBoundingClientRect().top]));
+    mutate();
+    if (reducedMotion.matches) return;
+    for (const el of cards) {
+      el.getAnimations().forEach((animation) => animation.id === "shift" && animation.cancel());
+      const shift = first.get(el) - el.getBoundingClientRect().top;
+      if (Math.abs(shift) < 1) continue;
+      const animation = el.animate([{ transform: `translateY(${shift}px)` }, { transform: "translateY(0)" }], {
+        duration: 200,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      });
+      animation.id = "shift";
+    }
   }
 
   function syncEmptyHints() {
@@ -361,26 +407,47 @@ function bindDrag(main, onDrop) {
   }
 
   function finishDrag(commit) {
-    const { card, ghost, placeholder } = drag;
+    const { card, ghost, placeholder, frame } = drag;
+    cancelAnimationFrame(frame);
     const column = placeholder.closest("[data-drop]");
-    ghost.remove();
     drag = null;
     main.dataset.justDragged = "1";
     setTimeout(() => delete main.dataset.justDragged, 0);
+    main.querySelectorAll(".board-column--over").forEach((el) => el.classList.remove("board-column--over"));
 
     if (!commit || !column) {
       placeholder.remove();
       card.classList.remove("app-card--dragging");
-      main.querySelectorAll(".board-column--over").forEach((el) => el.classList.remove("board-column--over"));
       main.querySelector("[data-board]")?.classList.remove("board--dragging");
       syncEmptyHints();
+      settle(ghost, card, () => {});
       return;
     }
 
     const position = [...column.querySelectorAll(".app-card[data-card], .app-card-placeholder")]
       .filter((el) => el !== card)
       .indexOf(placeholder);
-    placeholder.remove();
-    onDrop(Number(card.dataset.card), column.dataset.drop, position);
+    settle(ghost, placeholder, () => {
+      placeholder.remove();
+      onDrop(Number(card.dataset.card), column.dataset.drop, position);
+    });
+  }
+
+  // Отпущенная карточка плавно встаёт на своё место, а не исчезает рывком.
+  function settle(ghost, target, done) {
+    const rect = target.getBoundingClientRect();
+    const finish = () => {
+      settling = false;
+      ghost.remove();
+      done();
+    };
+    if (reducedMotion.matches) return finish();
+    settling = true;
+    const animation = ghost.animate(
+      [{ transform: ghost.style.transform }, { transform: `translate3d(${rect.left}px, ${rect.top}px, 0) rotate(0deg)` }],
+      { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" },
+    );
+    animation.onfinish = finish;
+    animation.oncancel = finish;
   }
 }

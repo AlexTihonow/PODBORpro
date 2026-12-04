@@ -225,6 +225,14 @@
   min-height: 160px;
 }
 
+.board-column__body {
+  position: relative;
+}
+
+.board--dragging .app-card:hover {
+  transform: none;
+}
+
 .board-column--over {
   background: color-mix(in srgb, var(--col) 8%, white);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--col) 45%, transparent);
@@ -297,6 +305,9 @@
   left: 0;
   z-index: 1000;
   pointer-events: none;
+  /* Позицию задаёт JS каждый кадр - CSS-переход тут даёт рывки. */
+  transition: none;
+  will-change: transform;
   cursor: grabbing;
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
   border-color: var(--brand-200);
