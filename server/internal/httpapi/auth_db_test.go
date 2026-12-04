@@ -261,8 +261,7 @@ func TestProfileSkillNames(t *testing.T) {
 
 func TestResumeSavedToDB(t *testing.T) {
 	srv := newDBServer(t)
-	data, err := os.ReadFile("../resume/testdata/resume.docx")
-	must(t, err)
+	data := testResumeDOCX(t)
 
 	tok := register(t, srv, `{"email": "anna@mail.ru", "password": "s3cret-pass"}`)
 	if resp, body := uploadFile(t, srv, tok, "cv.docx", data); resp.StatusCode != 200 {

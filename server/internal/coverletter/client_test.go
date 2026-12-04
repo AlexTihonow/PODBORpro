@@ -15,11 +15,11 @@ import (
 
 const okBody = `{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Здравствуйте!","reasoning_content":"секрет"}}]}`
 
-func newClient(t *testing.T, h http.HandlerFunc, timeout time.Duration) (*Client, *int32) {
+func newClient(t *testing.T, h http.HandlerFunc, timeout time.Duration) (*Client, *atomic.Int32) {
 	t.Helper()
-	var calls int32
+	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&calls, 1)
+		calls.Add(1)
 		h(w, r)
 	}))
 	t.Cleanup(srv.Close)
@@ -56,8 +56,8 @@ func TestClientSendsRequestAndReadsContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Content != "Здравствуйте!" || res.FinishReason != "stop" || *calls != 1 {
-		t.Fatalf("%+v, вызовов %d", res, *calls)
+	if res.Content != "Здравствуйте!" || res.FinishReason != "stop" || calls.Load() != 1 {
+		t.Fatalf("%+v, вызовов %d", res, calls.Load())
 	}
 }
 
@@ -73,8 +73,8 @@ func TestClientRetriesOnceOn5xx(t *testing.T) {
 	if _, err := complete(c); err != nil {
 		t.Fatal(err)
 	}
-	if *calls != 2 {
-		t.Fatalf("вызовов %d, ждали 2", *calls)
+	if calls.Load() != 2 {
+		t.Fatalf("вызовов %d, ждали 2", calls.Load())
 	}
 }
 
@@ -84,8 +84,8 @@ func TestClientGivesUpAfterSecond5xx(t *testing.T) {
 		w.Write([]byte(`{"error":{"code":"500","message":"internal"}}`))
 	}, 5*time.Second)
 	_, err := complete(c)
-	if !errors.Is(err, ErrProviderFailed) || *calls != 2 {
-		t.Fatalf("err=%v, вызовов %d", err, *calls)
+	if !errors.Is(err, ErrProviderFailed) || calls.Load() != 2 {
+		t.Fatalf("err=%v, вызовов %d", err, calls.Load())
 	}
 }
 
@@ -103,8 +103,8 @@ func TestClientDoesNotRetryClientErrors(t *testing.T) {
 			w.Write([]byte(`{"error":{"code":"1001","message":"bad"}}`))
 		}, time.Second)
 		_, err := complete(c)
-		if !errors.Is(err, tc.want) || *calls != 1 {
-			t.Errorf("%d: err=%v, вызовов %d", tc.status, err, *calls)
+		if !errors.Is(err, tc.want) || calls.Load() != 1 {
+			t.Errorf("%d: err=%v, вызовов %d", tc.status, err, calls.Load())
 		}
 		if err != nil && strings.Contains(err.Error(), "test-key") {
 			t.Errorf("ключ попал в текст ошибки: %v", err)
@@ -122,8 +122,8 @@ func TestClientRejectsBadPayloads(t *testing.T) {
 	} {
 		c, calls := newClient(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(body)) }, time.Second)
 		_, err := complete(c)
-		if !errors.Is(err, ErrProviderFailed) || *calls != 1 {
-			t.Errorf("%s: err=%v, вызовов %d", name, err, *calls)
+		if !errors.Is(err, ErrProviderFailed) || calls.Load() != 1 {
+			t.Errorf("%s: err=%v, вызовов %d", name, err, calls.Load())
 		}
 	}
 }
@@ -140,8 +140,8 @@ func TestClientTimeout(t *testing.T) {
 	if !errors.Is(err, ErrProviderTimeout) {
 		t.Fatalf("err=%v", err)
 	}
-	if time.Since(start) > time.Second || *calls != 1 {
-		t.Fatalf("ждали %v, вызовов %d", time.Since(start), *calls)
+	if time.Since(start) > time.Second || calls.Load() != 1 {
+		t.Fatalf("ждали %v, вызовов %d", time.Since(start), calls.Load())
 	}
 }
 
@@ -191,7 +191,7 @@ func TestClientRetriesOnceWhenZAIOverloaded(t *testing.T) {
 	if _, err := complete(c); err != nil {
 		t.Fatal(err)
 	}
-	if *calls != 2 {
-		t.Fatalf("вызовов %d, ждали 2", *calls)
+	if calls.Load() != 2 {
+		t.Fatalf("вызовов %d, ждали 2", calls.Load())
 	}
 }

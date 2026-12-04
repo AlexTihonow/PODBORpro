@@ -1,14 +1,15 @@
 package httpapi
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"testing"
 
@@ -16,6 +17,33 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/internal/auth"
 	"github.com/AlexTihonow/PODBORpro/server/internal/store"
 )
+
+func testResumeDOCX(t *testing.T) []byte {
+	t.Helper()
+	lines := []string{
+		"Смирнова Анна Сергеевна",
+		"Проживает: Санкт-Петербург",
+		"Желаемая должность и зарплата",
+		"Backend-разработчик (Go)",
+		"Навыки: Go, PostgreSQL, Docker, Kafka",
+	}
+	var doc bytes.Buffer
+	doc.WriteString(`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>`)
+	for _, line := range lines {
+		doc.WriteString("<w:p><w:r><w:t>")
+		must(t, xml.EscapeText(&doc, []byte(line)))
+		doc.WriteString("</w:t></w:r></w:p>")
+	}
+	doc.WriteString("</w:body></w:document>")
+	var out bytes.Buffer
+	zw := zip.NewWriter(&out)
+	f, err := zw.Create("word/document.xml")
+	must(t, err)
+	_, err = f.Write(doc.Bytes())
+	must(t, err)
+	must(t, zw.Close())
+	return out.Bytes()
+}
 
 type fakeResumeStore struct{ saved *store.ResumeUpload }
 
@@ -63,8 +91,7 @@ func uploadFile(t *testing.T, srv *httptest.Server, token, name string, data []b
 
 func TestUploadResumeParses(t *testing.T) {
 	srv, tok, saved := newResumeServer(t)
-	data, err := os.ReadFile("../resume/testdata/resume.docx")
-	must(t, err)
+	data := testResumeDOCX(t)
 
 	resp, body := uploadFile(t, srv, tok, "Резюме.docx", data)
 	if resp.StatusCode != 200 {
