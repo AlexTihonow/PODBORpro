@@ -5,7 +5,6 @@ import { mountShell } from "../../ui/shell.js";
 import { alert, esc, icon, initial } from "../../ui/components.js";
 
 const STEPS = ["Резюме", "Навыки", "Должность и условия"];
-// Shown while the vacancy catalog loads, or if it cannot be loaded.
 const FALLBACK_SKILLS = ["Go", "PostgreSQL", "Docker", "Kubernetes", "Python", "gRPC", "Git", "Redis"];
 const POPULAR_SKILLS_SHOWN = 30;
 
@@ -27,15 +26,12 @@ export function renderOnboardingPage() {
     fileName: "",
     file: null,
     uploading: false,
-    // Что сервер нашёл в резюме (null — не разбиралось или не вышло).
     parsed: null,
     parseFailed: false,
     skills: new Set(saved?.skills?.length ? saved.skills.map((skill) => skill.name) : ["Go", "PostgreSQL", "Docker"]),
-    // Every skill found in the vacancy catalog, most frequent first.
     skillOptions: FALLBACK_SKILLS.map((name) => ({ name, count: 0 })),
     skillQuery: "",
     showAllSkills: false,
-    // Directions from the ml tag tree ("it/backend/go"); a chosen node opens its children.
     tags: new Set(saved?.tags ?? []),
     tagTree: [],
     targetTitle: saved?.target_title || "Разработчик на Go",
@@ -52,7 +48,7 @@ export function renderOnboardingPage() {
       <header class="onboarding__header">
         <span class="eyebrow">${icon("settings")} Первичная настройка</span>
         <h1 class="page-title">Настроим подбор под вас</h1>
-        <p class="page-subtitle">Три коротких шага — и лента станет заметно точнее.</p>
+        <p class="page-subtitle">Три коротких шага - и лента станет заметно точнее.</p>
       </header>
       ${stepIndicator(state.step)}
       <section class="card onboarding-card">
@@ -65,8 +61,8 @@ export function renderOnboardingPage() {
 
   function resumeHint() {
     if (!state.fileName) return "Нет резюме под рукой? Пропустите шаг и отметьте навыки вручную";
-    if (state.uploading) return "Читаем резюме…";
-    if (state.parseFailed) return "Не удалось прочитать текст файла (возможно, это скан) — отметьте навыки вручную";
+    if (state.uploading) return "Читаем резюме...";
+    if (state.parseFailed) return "Не удалось прочитать текст файла (возможно, это скан) - отметьте навыки вручную";
     const p = state.parsed;
     if (!p) return "Данные из резюме можно будет проверить на следующем шаге";
     const found = [
@@ -76,15 +72,13 @@ export function renderOnboardingPage() {
       p.skills?.length && `навыков: ${p.skills.length}`,
     ].filter(Boolean);
     return found.length > 0
-      ? `Нашли в резюме — ${found.join(", ")}. Проверьте на следующих шагах`
-      : "В резюме не нашлось знакомых полей — заполните следующие шаги вручную";
+      ? `Нашли в резюме - ${found.join(", ")}. Проверьте на следующих шагах`
+      : "В резюме не нашлось знакомых полей - заполните следующие шаги вручную";
   }
 
-  // Подставляем найденное в резюме в следующие шаги; пользователь всё проверит.
   function applyParsed(p) {
     if (!p) return;
     if (p.skills?.length) {
-      // Стартовый набор по умолчанию заменяем навыками из резюме, сохранённые — дополняем.
       if (!saved?.skills?.length) state.skills.clear();
       for (const name of p.skills) {
         if (![...state.skills].some((skill) => skillKey(skill) === skillKey(name))) state.skills.add(name);
@@ -97,7 +91,6 @@ export function renderOnboardingPage() {
     if (p.work_formats?.length) state.workFormats = new Set(p.work_formats);
   }
 
-  // Имя из резюме сервер записывает в профиль, если своё не указано: обновим шапку.
   async function refreshUserName() {
     try {
       const me = await getMe();
@@ -158,7 +151,7 @@ export function renderOnboardingPage() {
         <span class="onboarding-step__icon onboarding-step__icon--violet">${icon("sparkles")}</span>
         <div>
           <h2 class="onboarding-step__title">Подтвердите навыки</h2>
-          <p class="onboarding-step__text">${state.fileName ? "Мы нашли их в резюме. Снимите лишнее — от этого зависит точность подбора." : "Отметьте, чем владеете, — от этого зависит точность подбора."}</p>
+          <p class="onboarding-step__text">${state.fileName ? "Мы нашли их в резюме. Снимите лишнее - от этого зависит точность подбора." : "Отметьте, чем владеете, - от этого зависит точность подбора."}</p>
         </div>
       </div>
 
@@ -169,7 +162,7 @@ export function renderOnboardingPage() {
         <label class="skill-picker__search">
           ${icon("search")}
           <input class="input" type="search" data-skill-query value="${esc(state.skillQuery)}"
-            placeholder="Найти навык или добавить свой — Enter" aria-label="Поиск навыка" />
+            placeholder="Найти навык или добавить свой - Enter" aria-label="Поиск навыка" />
         </label>
         <div class="toggle-list" data-skill-list>${skillToggles()}</div>
       </div>
@@ -181,11 +174,9 @@ export function renderOnboardingPage() {
     </div>`;
   }
 
-  // Skills are compared by skillKey, so "Go" and "Golang" count as one skill.
   function visibleSkills() {
     const query = state.skillQuery.trim().toLowerCase();
     const options = state.skillOptions.map((option) => option.name);
-    // Selected skills always stay visible; a selected synonym shows under its own spelling.
     const selected = [...state.skills];
     const selectedKeys = new Set(selected.map(skillKey));
     const all = [...selected, ...options.filter((name) => !selectedKeys.has(skillKey(name)))];
@@ -209,7 +200,7 @@ export function renderOnboardingPage() {
       </button>`,
     );
     if (query && !names.some((name) => skillKey(name) === skillKey(query))) {
-      toggles.push(`<button class="toggle toggle--add" type="button" data-skill-add>${icon("plus")} Добавить «${esc(query)}»</button>`);
+      toggles.push(`<button class="toggle toggle--add" type="button" data-skill-add>${icon("plus")} Добавить '${esc(query)}'</button>`);
     }
     if (hidden > 0) {
       toggles.push(`<button class="btn btn--ghost btn--sm" type="button" data-skill-more>Показать все (${total})</button>`);
@@ -219,12 +210,10 @@ export function renderOnboardingPage() {
     return toggles.join("") || `<span class="field__hint">Ничего не нашлось</span>`;
   }
 
-  // Direction → subdirection → skills. A chosen direction opens its subdirections; the
-  // most specific chosen node shows the skills its vacancies ask for most often.
   function tagTree() {
     if (state.tagTree.length === 0) return "";
     return `<span class="field__label">Направления</span>
-      <p class="field__hint">Выберите направление — откроются специализации и типичные навыки.</p>
+      <p class="field__hint">Выберите направление - откроются специализации и типичные навыки.</p>
       ${tagRow(state.tagTree)}
       ${state.tagTree.filter((node) => state.tags.has(node.path)).map((node) => tagBranch(node, node.label)).join("")}`;
   }
@@ -263,13 +252,11 @@ export function renderOnboardingPage() {
       state.tags.add(path);
       return;
     }
-    // Closing a direction closes everything under it.
     for (const tag of [...state.tags]) {
       if (tag === path || tag.startsWith(`${path}/`)) state.tags.delete(tag);
     }
   }
 
-  // Re-render only the list so the search field keeps focus while typing.
   function drawSkillList() {
     const list = main.querySelector("[data-skill-list]");
     if (list) list.innerHTML = skillToggles();
@@ -314,7 +301,7 @@ export function renderOnboardingPage() {
           <input class="input" id="onb-cities" data-field="cities" value="${esc(state.cities)}" placeholder="Москва, Санкт-Петербург" />
         </div>
         <div class="field">
-          <label class="field__label" for="onb-salary">Зарплата от, ₽</label>
+          <label class="field__label" for="onb-salary">Зарплата от, руб.</label>
           <input class="input" id="onb-salary" type="number" min="0" data-field="salaryFrom" value="${esc(state.salaryFrom)}" />
         </div>
       </div>
@@ -446,8 +433,6 @@ export function renderOnboardingPage() {
       };
 
       try {
-        // Сервер хранит навыки по названию (skill_names): по ним составляется письмо.
-        // resume_status и id навыков задаёт сервер, направления (tags) пока только в браузере.
         const { tags, skills, resume_status, ...serverProfile } = profile;
         const me = await patchMe({ ...serverProfile, skill_names: skills.map((skill) => skill.name) });
         setProfile(me?.profile ? { ...profile, ...me.profile, tags } : profile);
@@ -461,9 +446,6 @@ export function renderOnboardingPage() {
     });
   }
 
-  // Drop handling lives on window: a file dropped anywhere on the page (not only
-  // exactly on the dashed box) is accepted on the resume step, and the browser
-  // never navigates away to its own PDF viewer.
   let dragDepth = 0;
   const setOver = (on) => main.querySelector("[data-drop]")?.classList.toggle("upload-drop--over", on);
   const onDragEnter = (event) => {
@@ -493,7 +475,6 @@ export function renderOnboardingPage() {
   window.addEventListener("dragover", onDragOver);
   window.addEventListener("dragleave", onDragLeave);
   window.addEventListener("drop", onDrop);
-  // Detach once the user leaves onboarding (the shell re-renders #root).
   const detach = () => {
     if (main.isConnected) return;
     window.removeEventListener("dragenter", onDragEnter);
@@ -537,7 +518,7 @@ export function renderOnboardingPage() {
     draw();
     try {
       const result = await uploadResume(file);
-      if (state.file !== file) return; // пока читали, выбрали другой файл
+      if (state.file !== file) return;
       state.parsed = result?.parsed ?? null;
       state.parseFailed = result?.resume_status === "failed";
       applyParsed(state.parsed);

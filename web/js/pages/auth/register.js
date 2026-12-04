@@ -24,7 +24,7 @@ export function renderRegisterPage() {
   const root = mountPublic(
     authLayout({
       title: "Регистрация",
-      subtitle: "Создайте аккаунт за минуту — без лишних вопросов.",
+      subtitle: "Создайте аккаунт за минуту - без лишних вопросов.",
       form: `<form class="auth-form" data-form novalidate>
         <div data-form-error></div>
         ${textField({
@@ -67,12 +67,10 @@ export function renderRegisterPage() {
   bindPasswordToggle(root);
 
   if (state.notFound) {
-    formError.innerHTML = alert("info", "Аккаунт с такой почтой не найден — зарегистрируйтесь, данные уже заполнены.", 'data-testid="register-notice"');
+    formError.innerHTML = alert("info", "Аккаунт с такой почтой не найден - зарегистрируйтесь, данные уже заполнены.", 'data-testid="register-notice"');
   }
   if (prefillPassword) {
     password.input.value = prefillPassword;
-    // Пароль подставили — убираем его из history.state, чтобы «Назад/Вперёд» его не хранили.
-    // replaceState напрямую, без роутера: иначе страница перерисуется и пароль пропадёт.
     history.replaceState({ email: prefillEmail }, "", location.href);
     name.input.focus();
   }
@@ -88,7 +86,7 @@ export function renderRegisterPage() {
     email.override = null;
     if (!checkAll([email, name, password])) return;
 
-    setLoading(submit, true, "Создаём аккаунт…");
+    setLoading(submit, true, "Создаём аккаунт...");
     try {
       const response = await register({
         email: email.input.value.trim(),

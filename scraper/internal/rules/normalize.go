@@ -8,10 +8,6 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// Приводит русский текст вакансии к виду, на котором шаблоны работают одинаково:
-// без невидимых символов, без латинских «двойников» внутри кириллических слов
-// (и наоборот), в нижнем регистре, с «е» вместо «ё» и обычными дефисами.
-
 var cyrToLat = map[rune]rune{
 	'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'У': 'Y',
 	'а': 'a', 'е': 'e', 'к': 'k', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
@@ -34,9 +30,6 @@ func dash(r rune) bool { return (r >= '\u2010' && r <= '\u2015') || r == '\u2212
 
 func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }
 
-// FixHomoglyphs в слове из смеси алфавитов заменяет буквы меньшинства на похожие
-// буквы большинства: «Вackend» (первая «В» кириллическая) → «Backend»,
-// «тестирoвщик» → «тестировщик».
 func FixHomoglyphs(text string) string {
 	rs := []rune(text)
 	for i := 0; i < len(rs); {
@@ -92,10 +85,8 @@ func Normalize(text string) string {
 	return strings.TrimSpace(spaces.ReplaceAllString(text, " "))
 }
 
-var skillSep = regexp.MustCompile(`\s*[•·;|]\s*`)
+var skillSep = regexp.MustCompile(`\s*[\x{2022}\x{00b7};|]\s*`)
 
-// SplitSkills: навыки со страницы иногда приходят одной строкой:
-// «• Golang • PostgreSQL • Kafka».
 func SplitSkills(skills []string) []string {
 	var out []string
 	for _, skill := range skills {

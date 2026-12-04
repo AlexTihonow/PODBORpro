@@ -7,20 +7,18 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ResumeUpload — файл резюме и итог его разбора.
 type ResumeUpload struct {
 	FileName    string
 	ContentType string
 	Data        []byte
 	Text        string
-	Parsed      any    // сохраняется как JSON
-	Status      string // ready или failed
-	// FullName из резюме записывается в профиль вместо DefaultName.
+	Parsed      any
+	Status      string
+
 	FullName    string
 	DefaultName string
 }
 
-// SaveResume заменяет файл резюме пользователя и обновляет статус в профиле.
 func (s *Store) SaveResume(ctx context.Context, userID int64, r ResumeUpload) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx,

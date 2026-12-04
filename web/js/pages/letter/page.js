@@ -59,7 +59,7 @@ export async function renderLetterPage(id, isCurrent) {
           <span class="version-badge" data-version>Версия ${letter.version}</span>
         </div>
 
-        <p class="editor-hint">${icon("info")} Жёлтым выделены утверждения, которых нет в портфолио, — проверьте их перед отправкой.</p>
+        <p class="editor-hint">${icon("info")} Жёлтым выделены утверждения, которых нет в портфолио, - проверьте их перед отправкой.</p>
 
         <div class="letter-preview" data-preview></div>
 
@@ -107,7 +107,7 @@ export async function renderLetterPage(id, isCurrent) {
 
   saveButton.addEventListener("click", async () => {
     saveButton.disabled = true;
-    saveButton.innerHTML = `${spinner()}<span>Сохраняем…</span>`;
+    saveButton.innerHTML = `${spinner()}<span>Сохраняем...</span>`;
     status.innerHTML = "";
 
     try {

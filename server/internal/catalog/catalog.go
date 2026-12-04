@@ -1,7 +1,3 @@
-// Package catalog читает каталог вакансий, который собирает скрепер и размечает
-// ML-сервис (web/data/vacancies.json). Пока в базе нет таблицы вакансий, это
-// единственный серверный источник их полного текста. Когда таблица появится,
-// её хранилище должно реализовать тот же метод Find.
 package catalog
 
 import (
@@ -42,8 +38,6 @@ type Vacancy struct {
 	PublishedAt string  `json:"published_at"`
 }
 
-// SkillNames — названия навыков; скрепер иногда кладёт целый список
-// («• Go • PostgreSQL») в один навык, такие разбиваем.
 func (v Vacancy) SkillNames() []string {
 	var out []string
 	for _, s := range v.Skills {
@@ -56,13 +50,12 @@ func (v Vacancy) SkillNames() []string {
 	return out
 }
 
-var listSeparators = regexp.MustCompile(`\s*[•·▪●;\n]\s*`)
+var listSeparators = regexp.MustCompile(`\s*[\x{2022}\x{00b7}\x{25aa}\x{25cf};\n]\s*`)
 
 type file struct {
 	Items []Vacancy `json:"items"`
 }
 
-// Catalog держит каталог в памяти и перечитывает файл, если он изменился.
 type Catalog struct {
 	path string
 
@@ -87,8 +80,6 @@ func (c *Catalog) Find(_ context.Context, id int64) (Vacancy, error) {
 	return v, nil
 }
 
-// SkillNames — навыки, которые встречаются хотя бы в двух вакансиях каталога
-// (словарь для разбора резюме). Ошибку чтения каталога не считаем сбоем: словаря просто нет.
 func (c *Catalog) SkillNames(_ context.Context) []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -125,7 +116,7 @@ func (c *Catalog) refresh() error {
 	st, err := os.Stat(c.path)
 	if errors.Is(err, os.ErrNotExist) {
 		c.byID = nil
-		return nil // нет каталога — нет вакансий, это не сбой сервера
+		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("catalog: %w", err)

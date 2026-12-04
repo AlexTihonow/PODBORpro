@@ -17,7 +17,7 @@ func TestFindAndReload(t *testing.T) {
 		t.Fatalf("нет файла: %v", err)
 	}
 
-	if err := os.WriteFile(path, []byte(`{"items":[{"id":1,"title":"A","skills":[{"name":"• Go • SQL"},{"name":"Docker"}]}]}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"items":[{"id":1,"title":"A","skills":[{"name":"\u2022 Go \u2022 SQL"},{"name":"Docker"}]}]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	v, err := c.Find(context.Background(), 1)

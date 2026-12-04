@@ -1,6 +1,3 @@
-// Генерирует 01-gantt.html: план по arc.md с новыми сроками на 20.10.2026, в виде как в исходном архиве.
-// Колонки «был старт / было дней» и состояние оставлены для справки, на диаграмму не выводятся.
-// Запуск: node docs/plan/src/gantt.mjs
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,8 +13,6 @@ const DAY = TL_W / DAYS;
 const day = (s) => Math.round((new Date(s) - START) / 86400000);
 const x = (s) => day(s) * DAY;
 
-// [номер, название, был старт, было дней, стал старт, стало дней, состояние, критический путь]
-// состояние: done — готово, part — начато/на заглушках, todo — не начато
 const sections = [
   ["Архитектор", "+ инженер по данным", "arch", [
     ["А-1", "Устав и границы", "2026-09-28", 7, "2026-09-28", 7, "done"],
@@ -99,7 +94,6 @@ const sections = [
   ]],
 ];
 
-// [код, было, стало, подпись, пройдена]
 const milestones = [
   ["В1", "2026-10-11", "2026-10-18", "REST-интерфейс описан", true],
   ["В2", "2026-10-25", "2026-11-01", "Данные в базе, лента работает", false],
@@ -191,7 +185,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>
 .lg-today { width: 2px !important; height: 14px !important; background: var(--crit); opacity: .55; }
 </style></head><body>
 <div class="kicker">01</div>
-<h1>Диаграмма Ганта, 28.09 — 20.12.2026</h1>
+<h1>Диаграмма Ганта, 28.09 - 20.12.2026</h1>
 <div class="legend">
   <span><i style="background:var(--arch)"></i>Архитектор</span>
   <span><i style="background:var(--back)"></i>Серверная часть</span>
@@ -200,7 +194,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>
   <span><i style="background:var(--ml)"></i>Машинное обучение</span>
   <span><i style="background:var(--qa)"></i>Тестирование</span>
   <span><i style="background:var(--crit)"></i>Критический путь</span>
-  <span>◆ Веха</span>
+  <span>* Веха</span>
 </div>
 <div class="wrap">
   <div class="head"><div class="lab">ЗАДАЧА</div><div class="tl">${weeks}</div></div>

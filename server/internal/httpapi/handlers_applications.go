@@ -12,7 +12,6 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/internal/store"
 )
 
-// ApplicationStore хранит доску откликов; реализует *store.Store.
 type ApplicationStore interface {
 	ListApplications(ctx context.Context, userID int64, status api.ApplicationStatus) ([]api.Application, error)
 	CreateApplication(ctx context.Context, userID int64, vacancy api.Vacancy) (api.Application, error)
@@ -21,8 +20,6 @@ type ApplicationStore interface {
 	DeleteApplicationsByStatus(ctx context.Context, userID int64, status api.ApplicationStatus) error
 }
 
-// ApplicationsConfig — доска откликов. Vacancies нужен, чтобы по vacancy_id
-// взять карточку вакансии из каталога и сохранить её снимок.
 type ApplicationsConfig struct {
 	Store     ApplicationStore
 	Vacancies VacancyFinder
@@ -61,7 +58,7 @@ func (a *API) createApplication(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.VacancyId < 1 {
-		writeValidation(w, "vacancy_id — целое число больше 0")
+		writeValidation(w, "vacancy_id - целое число больше 0")
 		return
 	}
 	if a.Applications.Vacancies == nil {
@@ -95,7 +92,7 @@ func (a *API) patchApplication(w http.ResponseWriter, r *http.Request) {
 	if !a.applicationsReady(w) {
 		return
 	}
-	id, ok := parseID(w, r, "Номер отклика — целое число больше 0")
+	id, ok := parseID(w, r, "Номер отклика - целое число больше 0")
 	if !ok {
 		return
 	}
@@ -104,11 +101,11 @@ func (a *API) patchApplication(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !req.Status.Valid() {
-		writeValidation(w, "status — одно из: draft, sent, interview, offer, rejected")
+		writeValidation(w, "status - одно из: draft, sent, interview, offer, rejected")
 		return
 	}
 	if req.Position != nil && *req.Position < 0 {
-		writeValidation(w, "position — целое число от 0")
+		writeValidation(w, "position - целое число от 0")
 		return
 	}
 	app, err := a.Applications.Store.MoveApplication(r.Context(), UserID(r.Context()), id, req.Status, req.Position)
@@ -123,7 +120,7 @@ func (a *API) deleteApplication(w http.ResponseWriter, r *http.Request) {
 	if !a.applicationsReady(w) {
 		return
 	}
-	id, ok := parseID(w, r, "Номер отклика — целое число больше 0")
+	id, ok := parseID(w, r, "Номер отклика - целое число больше 0")
 	if !ok {
 		return
 	}
@@ -165,13 +162,12 @@ func parseStatusQuery(w http.ResponseWriter, r *http.Request, required bool) (ap
 	}
 	status := api.ApplicationStatus(raw)
 	if !status.Valid() {
-		writeValidation(w, "status — одно из: draft, sent, interview, offer, rejected")
+		writeValidation(w, "status - одно из: draft, sent, interview, offer, rejected")
 		return "", false
 	}
 	return status, true
 }
 
-// vacancyCard — карточка вакансии для доски (без описания).
 func vacancyCard(v catalog.Vacancy) api.Vacancy {
 	card := api.Vacancy{
 		Id:         v.ID,

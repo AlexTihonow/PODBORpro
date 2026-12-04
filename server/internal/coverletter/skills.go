@@ -7,7 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// Синонимы навыков: «Golang» и «Go» — один навык. Ключ и значение в нижнем регистре.
 var skillAliases = map[string]string{
 	"golang":       "go",
 	"postgres":     "postgresql",
@@ -30,7 +29,6 @@ func skillKey(name string) string {
 	return k
 }
 
-// splitSkills делит навыки вакансии на те, что есть у кандидата, и те, которых нет.
 func splitSkills(c Candidate, v Vacancy) (matched, missing []string) {
 	own := map[string]bool{}
 	for _, s := range c.Skills {
@@ -52,7 +50,6 @@ func splitSkills(c Candidate, v Vacancy) (matched, missing []string) {
 	return matched, missing
 }
 
-// spellings — как навык может быть написан в письме (имя и его синонимы).
 func spellings(skill string) []string {
 	key := skillKey(skill)
 	out := []string{skill}
@@ -90,7 +87,6 @@ func mentions(text, skill string) bool {
 	return false
 }
 
-// Границы слова: «Go» не должно находиться внутри «Google» или «года».
 func wordRuneBefore(s string, i int) bool {
 	if i <= 0 {
 		return false
@@ -109,14 +105,12 @@ func wordRuneAt(s string, i int) bool {
 
 func isWordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
-// Признаки того, что кандидат говорит о навыке как о своём.
 var claimMarkers = []string{
 	"опыт", "владе", "знаю", "знани", "знаком", "работал", "работаю", "работы с", "использовал",
 	"использую", "умею", "навык", "писал", "пишу", "разрабатывал", "применял", "применяю",
 	"уверенн", "освоил", "компетенц", "специализир", "экспертиз",
 }
 
-// Признаки того, что навык упомянут как требование или цель обучения, а не как опыт.
 var learnMarkers = []string{
 	"изуч", "освоить", "научиться", "хочу", "интерес", "готов разобраться", "готов погрузиться",
 	"вы используете", "используете", "в вашем стеке", "ваш стек", "требовани",
@@ -124,8 +118,6 @@ var learnMarkers = []string{
 
 var sentenceEnd = regexp.MustCompile(`[^.!?\n]+[.!?]*`)
 
-// unsupportedClaims возвращает навыки вакансии, которых нет у кандидата, но
-// которые письмо подаёт как опыт кандидата, и предложения с ними.
 func unsupportedClaims(letter string, c Candidate, v Vacancy) (skills []string, sentences []string) {
 	_, missing := splitSkills(c, v)
 	if len(missing) == 0 {
@@ -163,7 +155,6 @@ func containsAny(s string, subs []string) bool {
 	return false
 }
 
-// dropSentences вырезает предложения из письма и убирает опустевшие абзацы.
 func dropSentences(letter string, sentences []string) string {
 	for _, s := range sentences {
 		letter = strings.Replace(letter, s, "", 1)

@@ -7,9 +7,8 @@ import (
 	"testing"
 )
 
-// fakeSafari изображает Safari: после смены URL страница «грузится» два опроса.
 type fakeSafari struct {
-	pages   []string // что вернёт outerHTML на каждом следующем переходе
+	pages   []string
 	nav     int
 	polls   int
 	marker  bool

@@ -23,7 +23,7 @@ const (
 var (
 	ErrEmailTaken         = errors.New("auth: email taken")
 	ErrInvalidCredentials = errors.New("auth: invalid credentials")
-	// ErrAccountNotFound — на эту почту аккаунт не зарегистрирован.
+
 	ErrAccountNotFound = errors.New("auth: account not found")
 )
 
@@ -42,7 +42,6 @@ type Service struct {
 	tokens *Tokens
 }
 
-// DefaultFullName — имя пользователя, если при регистрации его не указали.
 const DefaultFullName = "Соискатель"
 
 func NewService(s *store.Store, t *Tokens) *Service {

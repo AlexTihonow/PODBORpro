@@ -13,23 +13,19 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/internal/coverletter"
 )
 
-// VacancyFinder — серверный источник вакансий (сейчас каталог из файла).
 type VacancyFinder interface {
 	Find(ctx context.Context, id int64) (catalog.Vacancy, error)
 }
 
-// CoverLetterGenerator — сервис из пакета coverletter.
 type CoverLetterGenerator interface {
 	Generate(ctx context.Context, c coverletter.Candidate, v coverletter.Vacancy) (string, error)
 }
 
-// CoverLetterConfig — зависимости генерации писем. Generator == nil значит,
-// что ZAI_API_KEY не задан: адрес отвечает 503, остальной сервер работает.
 type CoverLetterConfig struct {
 	Generator CoverLetterGenerator
 	Vacancies VacancyFinder
 	Limiter   *coverletter.Limiter
-	Timeout   time.Duration // сколько ждать модель; на столько же продлевается запись ответа
+	Timeout   time.Duration
 }
 
 func (a *API) createCoverLetter(w http.ResponseWriter, r *http.Request) {
@@ -58,18 +54,15 @@ func (a *API) createCoverLetter(w http.ResponseWriter, r *http.Request) {
 		defer func() { release(refund) }()
 	}
 
-	// Общий WriteTimeout сервера короче, чем ожидание модели (до двух вызовов:
-	// второй — если письмо пришлось переписать), — продлеваем только здесь.
 	if cl.Timeout > 0 {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(2*cl.Timeout + 15*time.Second))
 	}
 
 	start := time.Now()
 	letter, err := cl.Generator.Generate(ctx, candidate, vacancy)
-	// В лог — только идентификаторы, длительность и текст ошибки (без ключа и профиля).
+
 	logArgs := []any{"user_id", userID, "vacancy_id", id, "duration_ms", time.Since(start).Milliseconds()}
 	if err != nil {
-		// Провайдер отказал по частоте — модель не работала, попытку не засчитываем.
 		refund = errors.Is(err, coverletter.ErrProviderLimited)
 		a.Log.Warn("coverLetter: генерация не удалась", append(logArgs, "err", err)...)
 		writeCoverLetterError(w, err)
@@ -79,9 +72,6 @@ func (a *API) createCoverLetter(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, api.CoverLetter{CoverLetter: letter})
 }
 
-// getCoverLetterPrompt отдаёт готовый промт (правила + профиль + вакансия) для
-// внешней нейросети, если сервер сам письмо составить не смог. Модель не
-// вызывается, поэтому лимит не расходуется и ключ Z.AI не нужен.
 func (a *API) getCoverLetterPrompt(w http.ResponseWriter, r *http.Request) {
 	if a.CoverLetter.Vacancies == nil {
 		if _, ok := parseVacancyID(w, r); ok {
@@ -99,14 +89,12 @@ func (a *API) getCoverLetterPrompt(w http.ResponseWriter, r *http.Request) {
 func parseVacancyID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
-		writeValidation(w, "Номер вакансии — целое число больше 0")
+		writeValidation(w, "Номер вакансии - целое число больше 0")
 		return 0, false
 	}
 	return id, true
 }
 
-// coverLetterInput достаёт вакансию из каталога и профиль вошедшего пользователя.
-// При ошибке сам пишет ответ и возвращает ok=false.
 func (a *API) coverLetterInput(w http.ResponseWriter, r *http.Request) (int64, coverletter.Candidate, coverletter.Vacancy, bool) {
 	id, ok := parseVacancyID(w, r)
 	if !ok {
@@ -140,7 +128,6 @@ func writeCoverLetterError(w http.ResponseWriter, err error) {
 	case errors.Is(err, coverletter.ErrProviderLimited):
 		writeError(w, http.StatusTooManyRequests, "letter_provider_limited", "Сервис писем перегружен, попробуйте через минуту")
 	case errors.Is(err, context.Canceled):
-		// Клиент ушёл — ответ уже никто не прочитает.
 		writeError(w, 499, "client_closed", "Запрос отменён")
 	default:
 		writeError(w, http.StatusBadGateway, "letter_provider_error", "Не удалось составить письмо, попробуйте ещё раз")

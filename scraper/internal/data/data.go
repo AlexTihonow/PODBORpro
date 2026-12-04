@@ -47,8 +47,7 @@ const BlocksToSuspend = 3
 type Store struct {
 	Dir string
 	Now func() time.Time
-	// OnVacancies вызывается после каждого сохранения новой или изменённой
-	// вакансии со снимком всех вакансий (вне блокировки).
+
 	OnVacancies func([]sources.Vacancy)
 
 	mu        sync.Mutex

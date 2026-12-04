@@ -23,7 +23,6 @@ const COLUMNS = [
   { id: "rejected", title: "Отказ", hint: "Идём дальше", icon: "x" },
 ];
 
-// Сколько пикселей нужно протащить карточку, чтобы это считалось перетаскиванием, а не кликом.
 const DRAG_THRESHOLD = 6;
 
 export async function renderApplicationsPage(isCurrent) {
@@ -59,8 +58,6 @@ export async function renderApplicationsPage(isCurrent) {
   bindBoard(board);
 }
 
-// Изменения доски показываются сразу, а потом уходят на сервер. Если сервер
-// ответил ошибкой — перечитываем доску с сервера и показываем сообщение.
 async function sync(board, request) {
   render(board);
   try {
@@ -81,7 +78,7 @@ function render(board) {
   if (items.length === 0) {
     main.innerHTML = `${hero(items)}${error}${emptyState({
       title: "Откликов пока нет",
-      description: "Откройте подходящую вакансию в ленте — она появится в черновиках, а дальше её можно перетаскивать по этапам.",
+      description: "Откройте подходящую вакансию в ленте - она появится в черновиках, а дальше её можно перетаскивать по этапам.",
       iconName: "board",
       action: `<a class="btn btn--primary btn--md" href="${withBase("/feed")}" data-link data-to="/feed">Перейти к ленте</a>`,
     })}`;
@@ -110,9 +107,9 @@ function hero(items) {
     </div>
     <div class="page-hero__aside">
       <div class="hero-stats">
-        <div class="hero-stat"><strong>${items.length || "—"}</strong><span>всего</span></div>
-        <div class="hero-stat"><strong>${items.length ? active : "—"}</strong><span>в работе</span></div>
-        <div class="hero-stat"><strong>${items.length ? offers : "—"}</strong><span>офферов</span></div>
+        <div class="hero-stat"><strong>${items.length || "-"}</strong><span>всего</span></div>
+        <div class="hero-stat"><strong>${items.length ? active : "-"}</strong><span>в работе</span></div>
+        <div class="hero-stat"><strong>${items.length ? offers : "-"}</strong><span>офферов</span></div>
       </div>
     </div>
   </section>`;
@@ -160,7 +157,7 @@ function applicationCard(item) {
     <a class="app-card__link" href="${withBase(`/vacancies/${vacancy.id}`)}" data-link data-to="/vacancies/${vacancy.id}" draggable="false">
       <div class="app-card__top">
         <span class="company-logo company-logo--sm ${companyTone(vacancy.company)}">${esc(initial(vacancy.company))}</span>
-        <span class="app-card__grip" aria-hidden="true">⋮⋮</span>
+        <span class="app-card__grip" aria-hidden="true">::</span>
       </div>
       <p class="app-card__title line-clamp-2">${esc(vacancy.title)}</p>
       <p class="app-card__company">${esc(vacancy.company)}</p>
@@ -195,7 +192,6 @@ function bindRetry(main) {
   });
 }
 
-// Переставляет карточку локально так же, как сервер: в колонку status на место position.
 function applyMove(items, id, status, position) {
   const item = items.find((other) => other.id === id);
   if (!item) return;
@@ -218,7 +214,6 @@ function removeLocal(items, predicate) {
   return rest;
 }
 
-// Все обработчики вешаются на main один раз: доска перерисовывается через render().
 function bindBoard(board) {
   const { main } = board;
   main.addEventListener("click", (event) => {
@@ -254,9 +249,6 @@ function bindBoard(board) {
   });
 }
 
-// Перетаскивание на pointer-событиях: одинаково работает мышью, пальцем и пером
-// (нативный HTML5 drag-and-drop на телефонах не срабатывает).
-// onDrop(id, status, position) вызывается, когда карточку отпустили над колонкой.
 function bindDrag(main, onDrop) {
   let drag = null;
 
@@ -289,7 +281,6 @@ function bindDrag(main, onDrop) {
     drag = null;
   });
 
-  // После перетаскивания браузер всё равно шлёт click — не даём ему открыть вакансию.
   main.addEventListener(
     "click",
     (event) => {
@@ -302,7 +293,6 @@ function bindDrag(main, onDrop) {
     true,
   );
 
-  // Не даём странице прокручиваться пальцем, пока карточка в руке.
   main.addEventListener(
     "touchmove",
     (event) => {
@@ -387,7 +377,6 @@ function bindDrag(main, onDrop) {
       return;
     }
 
-    // Место в колонке = сколько карточек (кроме перетаскиваемой) стоит перед заглушкой.
     const position = [...column.querySelectorAll(".app-card[data-card], .app-card-placeholder")]
       .filter((el) => el !== card)
       .indexOf(placeholder);

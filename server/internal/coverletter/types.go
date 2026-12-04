@@ -1,7 +1,3 @@
-// Package coverletter составляет сопроводительное письмо к вакансии через Z.AI
-// (модель GLM). Сервер сам достаёт профиль и вакансию из своих источников,
-// пакет только собирает ограниченный контекст, вызывает модель и чистит ответ.
-// Письмо нигде не сохраняется.
 package coverletter
 
 import (
@@ -12,19 +8,15 @@ import (
 	"time"
 )
 
-// Candidate — поля профиля, которые разрешено передавать внешней модели.
-// Имя, почта, контакты и внутренние идентификаторы сюда не попадают намеренно.
 type Candidate struct {
 	TargetTitle string
 	TargetGrade string
 	Cities      []string
 	WorkFormats []string
 	Skills      []string
-	Tone        string // formal | neutral | friendly
+	Tone        string
 }
 
-// Vacancy — данные вакансии из доверенного серверного источника.
-// Текст считается недоверенным: модель видит его только как данные.
 type Vacancy struct {
 	Title       string
 	Company     string
@@ -35,7 +27,6 @@ type Vacancy struct {
 	Description string
 }
 
-// Ошибки сервиса. Обработчик HTTP превращает их в коды ответа.
 var (
 	ErrNotConfigured   = errors.New("coverletter: ZAI_API_KEY не задан")
 	ErrProviderTimeout = errors.New("coverletter: модель не ответила вовремя")
@@ -43,7 +34,6 @@ var (
 	ErrProviderFailed  = errors.New("coverletter: провайдер вернул ошибку или пустой ответ")
 )
 
-// Config — настройки клиента Z.AI из окружения.
 type Config struct {
 	APIKey  string
 	BaseURL string
@@ -58,12 +48,8 @@ const (
 	maxTimeout     = 5 * time.Minute
 )
 
-// Enabled — функция включена, только если задан ключ.
 func (c Config) Enabled() bool { return c.APIKey != "" }
 
-// ConfigFromEnv читает ZAI_API_KEY, ZAI_BASE_URL, ZAI_MODEL, ZAI_TIMEOUT_SECONDS.
-// Пустой ключ не ошибка: сервер стартует, а генерация отвечает 503.
-// Ошибка — только для явно неверных значений, чтобы опечатка не прошла молча.
 func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		APIKey:  strings.TrimSpace(getenv("ZAI_API_KEY")),

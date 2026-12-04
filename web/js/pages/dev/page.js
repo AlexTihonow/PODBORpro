@@ -42,7 +42,7 @@ export function renderDevPage() {
       <button class="btn btn--secondary btn--md" type="button">Вторичная</button>
       <button class="btn btn--ghost btn--md" type="button">Призрачная</button>
       <button class="btn btn--danger btn--md" type="button">Опасная</button>
-      <button class="btn btn--primary btn--md" type="button">${spinner()}<span>Отправка…</span></button>
+      <button class="btn btn--primary btn--md" type="button">${spinner()}<span>Отправка...</span></button>
       <button class="btn btn--primary btn--md" type="button" disabled>Недоступна</button>
       <button class="btn btn--primary btn--sm" type="button">Маленькая</button>
       <button class="btn btn--primary btn--lg" type="button">Большая</button>
@@ -58,7 +58,7 @@ export function renderDevPage() {
     ${section("Сообщения", `<div class="dev-stack">
       ${alert("error", "Неверная почта или пароль.")}
       ${alert("warning", "Подбор упрощён: сервис подбора временно недоступен.")}
-      ${alert("info", "Резюме обрабатывается — обновим ленту автоматически.")}
+      ${alert("info", "Резюме обрабатывается - обновим ленту автоматически.")}
       ${alert("success", "Аккаунт создан.")}
     </div>`)}
 
@@ -68,7 +68,7 @@ export function renderDevPage() {
     </div>`)}
 
     ${section("Загрузка", `<div class="dev-row">
-      <span class="dev-loading">${spinner()} Загружаем…</span>
+      <span class="dev-loading">${spinner()} Загружаем...</span>
       <div class="dev-stack" style="width:100%;max-width:420px">
         ${skeletonLine("75%", 20, "margin-bottom:10px")}
         ${skeletonLine("33%", 16, "margin-bottom:10px")}
@@ -87,7 +87,7 @@ export function renderDevPage() {
       <p class="vacancy-card__company">${formatSalary({ salary_from: 120000, salary_to: 180000, currency: "RUB" })}</p>
     </article>`)}
 
-    ${section("Макеты экранов", `<p class="field__hint">Параметр <code class="dev-code">?preview=…</code> включает состояние без сервера.</p>
+    ${section("Макеты экранов", `<p class="field__hint">Параметр <code class="dev-code">?preview=...</code> включает состояние без сервера.</p>
       <div class="dev-links">${PREVIEW_LINKS.map((link) => `<a class="dev-link" href="${withBase(link.to)}" data-link data-to="${link.to}">${link.label}</a>`).join("")}</div>`)}
   </div>`);
 }

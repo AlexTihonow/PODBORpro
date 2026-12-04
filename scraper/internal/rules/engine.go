@@ -1,21 +1,5 @@
 package rules
 
-// Разбор вакансии по дереву тегов.
-//
-// 1. Текст нормализуется (Normalize), затем в трёх зонах — название, навыки со
-//    страницы, текст — ищутся понятия из словаря (lexicon.go). Совпадения не
-//    перекрываются: побеждает более длинное («тестирование на проникновение»
-//    съедает «тестирование», «1С-Битрикс» съедает «1С»).
-// 2. Каждое совпадение добавляет баллы веткам дерева: вес понятия × вес зоны.
-//    В названии слово, стоящее ближе к началу, весит чуть больше.
-// 3. Дерево проходится сверху вниз. На каждом уровне ветка выбирается сама, если
-//    у неё уверенный отрыв; несколько веток с сильными признаками в названии дают
-//    несколько тегов; если признаков мало или ветки спорят (Ask) — тег
-//    останавливается на текущем уровне.
-//
-// Позиции в тексте считаются в рунах; доля позиции в названии — в единицах UTF-16,
-// как в исходной версии на TypeScript, чтобы баллы совпадали до последнего знака.
-
 import (
 	"math"
 	"slices"
@@ -40,14 +24,12 @@ const (
 	titlePositionBonus = 0.15
 	titleContextFactor = 0.5
 
-	RootMin    = 1.5  // минимум баллов, чтобы выбрать направление
-	ChildMin   = 0.5  // минимум для выбора стека внутри направления
-	Margin     = 1.5  // во сколько раз лидер должен опережать второе место
-	MultiShare = 0.75 // доля от лидера, при которой ветка идёт вторым тегом
+	RootMin    = 1.5
+	ChildMin   = 0.5
+	Margin     = 1.5
+	MultiShare = 0.75
 )
 
-// Часть названия, которая описывает не роль, а контекст: всё после запятой или
-// после «в команду / для отдела …». «Go-разработчик, команда SRE» — это Go-разработчик.
 var titleContext = regexp2.MustCompile(`,|\s\|\s|(?<![\p{L}])(?:в|во|для|in|for)\s+(?:команд|отдел|направлени|проект|групп|стартап|team|squad)`, regexp2.None)
 
 type Hit struct {
@@ -60,12 +42,10 @@ type Hit struct {
 type Scores struct {
 	Total  map[string]float64
 	Title  map[string]float64
-	Strong map[string]float64 // название + навыки: то, что написал сам работодатель
-	// Направления, которые названы ролью в названии (см. Concept.Tier). Если набор не
-	// пуст, на первом уровне соревнуются только они.
+	Strong map[string]float64
+
 	Roles map[string]bool
-	// Роли названы в разных частях «А / Б» («Full-stack / AI-инженер»): это несколько
-	// ролей сразу, и каждая получает свой тег.
+
 	MultiRole bool
 }
 
@@ -80,7 +60,6 @@ type Input struct {
 	Text   string
 }
 
-// Листья, которые бывают только признаками («AI-assisted»): их не выбирают как основной тег.
 var pureLeaves = func() map[string]bool {
 	m := map[string]bool{}
 	for _, c := range Concepts {
@@ -95,10 +74,9 @@ var pureLeaves = func() map[string]bool {
 
 type Match struct {
 	Concept    string
-	Start, End int // в рунах
+	Start, End int
 }
 
-// FindConcepts — все совпадения всех понятий; из пересекающихся остаётся самое длинное.
 func FindConcepts(text string) []Match {
 	var all []Match
 	for _, c := range Concepts {
@@ -136,7 +114,6 @@ func FindConcepts(text string) []Match {
 	return taken
 }
 
-// utf16Offsets[i] — позиция руны i в единицах UTF-16; последний элемент — длина строки.
 func utf16Offsets(rs []rune) []int {
 	out := make([]int, len(rs)+1)
 	for i, r := range rs {
@@ -168,7 +145,7 @@ func Analyze(in Input) Analysis {
 	}
 	var roleHits []roleHit
 	var hits []Hit
-	// Сколько разных формулировок понятия уже засчитано в зоне.
+
 	counted := map[string][]string{}
 
 	score := func(zone Zone, source string, matches []Match) {
@@ -178,9 +155,7 @@ func Analyze(in Input) Analysis {
 		for _, m := range matches {
 			phrase := string(rs[m.Start:m.End])
 			hits = append(hits, Hit{Concept: m.Concept, Zone: zone, Text: phrase, Start: m.Start})
-			// Понятие считается один раз на зону: десять упоминаний Python в тексте
-			// не должны перевешивать одно слово в названии. В тексте засчитываются до двух
-			// разных формулировок («ручное тестирование» и «тест-кейсы» — два довода).
+
 			key := string(zone) + ":" + m.Concept
 			limit := 1
 			if zone == ZoneText {
@@ -194,8 +169,7 @@ func Analyze(in Input) Analysis {
 			if concept.Pure {
 				continue
 			}
-			// Контекст после запятой ослабляет только слова-роли: «Go-разработчик, команда SRE»
-			// не делает вакансию DevOps, но «Старший .Net, Go разработчик» — это и .NET, и Go.
+
 			inRole := zone == ZoneTitle && (contextAt < 0 || m.Start < contextAt || concept.Tier == 0)
 			position := 1.0
 			switch {
@@ -232,7 +206,6 @@ func Analyze(in Input) Analysis {
 	return Analysis{Hits: hits, Scores: scores}
 }
 
-// Где в названии стоит слово: в какой части «А / Б» и внутри ли скобок.
 func titlePlace(title []rune, at int) (segment int, paren bool) {
 	depth := 0
 	for _, ch := range title[:at] {
@@ -248,9 +221,6 @@ func titlePlace(title []rune, at int) (segment int, paren bool) {
 	return segment, depth > 0
 }
 
-// В каждой части «А / Б» роль определяет слово высшего уровня («Full-stack / AI-инженер»
-// — две роли). Скобки уточняют: их роли учитываются, только если вне скобок ролей нет
-// («Python Developer (ML/AI)» — ML, а «Backend-разработчик (робототехника)» — backend).
 func pickRoles(all []roleHit, roles map[string]bool) bool {
 	var hits []roleHit
 	for _, h := range all {
@@ -289,10 +259,6 @@ func pickRoles(all []roleHit, roles map[string]bool) bool {
 	return len(segments) > 1 && len(roles) > 1
 }
 
-// ——— Теги-признаки ———
-
-// Attributes — пути тегов-признаков (Concept.Attribute), найденных в вакансии: они
-// добавляются к основному направлению, а не соревнуются с ним.
 func Attributes(a Analysis) [][]string {
 	var order []string
 	seen := map[string]bool{}
@@ -330,9 +296,6 @@ func Attributes(a Analysis) [][]string {
 	return out
 }
 
-// Fullstack — лист дерева, но стек у него есть: «Full-Stack разработчик PHP/Laravel + React»
-// — это fullstack + backend/php + frontend/react. Стеки берутся только из названия и
-// навыков: текст fullstack-вакансии перечисляет слишком много чужих технологий.
 func fullstackStacks(a Analysis) [][]string {
 	d := Decide(a, nil)
 	if d.Kind != Pick || !slices.ContainsFunc(d.Picks, func(p Choice) bool { return p.Key == "fullstack" }) {
@@ -350,8 +313,6 @@ func fullstackStacks(a Analysis) [][]string {
 	return out
 }
 
-// DropAncestors убирает тег, если есть более глубокий тег той же ветки:
-// it/ai + it/ai/llm → it/ai/llm.
 func DropAncestors(paths []string) []string {
 	var unique []string
 	for _, p := range paths {
@@ -368,11 +329,8 @@ func DropAncestors(paths []string) []string {
 	return out
 }
 
-// ——— Выбор веток ———
-
 func own(m map[string]float64, path []string) float64 { return m[strings.Join(path, "/")] }
 
-// Балл ветки = её собственные признаки + лучший из потомков.
 func branchScore(m map[string]float64, path []string) float64 {
 	best := 0.0
 	for _, n := range ChildrenAt(path) {
@@ -391,10 +349,10 @@ type Candidate struct {
 type Kind int
 
 const (
-	Pick  Kind = iota
-	Ask        // правила не уверены, какую ветку выбрать
-	Stop       // глубже признаков нет: остаёмся на текущем уровне
-	NotIT      // не-IT вакансия
+	Pick Kind = iota
+	Ask
+	Stop
+	NotIT
 )
 
 type Choice struct {
@@ -404,9 +362,9 @@ type Choice struct {
 
 type Decision struct {
 	Kind       Kind
-	Picks      []Choice // для Pick
-	Candidates []string // для Ask
-	Reason     string   // для Ask: no_evidence, weak, close
+	Picks      []Choice
+	Candidates []string
+	Reason     string
 }
 
 func candidates(a Analysis, path []string) []*Candidate {
@@ -433,7 +391,7 @@ func candidates(a Analysis, path []string) []*Candidate {
 	}
 	if len(path) == 0 {
 		synthesizeFullstack(list)
-		// Роль высшего уровня в названии отсекает направления, подсказанные словами пониже.
+
 		if len(a.Scores.Roles) > 0 {
 			var roles []*Candidate
 			for _, c := range list {
@@ -447,8 +405,6 @@ func candidates(a Analysis, path []string) []*Candidate {
 	return byScore(list)
 }
 
-// Backend и frontend с сопоставимыми признаками — это fullstack,
-// даже если слова «fullstack» в вакансии нет («Тимлид C#/.NET + Angular»).
 func synthesizeFullstack(list []*Candidate) {
 	get := func(key string) *Candidate {
 		for _, c := range list {
@@ -459,8 +415,7 @@ func synthesizeFullstack(list []*Candidate) {
 		panic("rules: нет ветки " + key)
 	}
 	back, front, full := get("backend"), get("frontend"), get("fullstack")
-	// «Fullstack» в названии поглощает backend и frontend: «Full Stack PHP-разработчик»
-	// — fullstack, а не backend/php.
+
 	if full.Title >= ZoneWeight[ZoneTitle]*0.8 {
 		lead := back
 		if front.Score > back.Score {
@@ -496,9 +451,6 @@ func confidence(top, second, min float64) float64 {
 	return round3(math.Min(0.97, 0.55+float64(0.42*margin*strength)))
 }
 
-// round3 округляет как Math.round(x * 1000) / 1000 в JavaScript.
-// Явные float64(...) запрещают компилятору сливать x*y+z в одну инструкцию (FMA на
-// arm64): иначе округление расходится с JavaScript в последнем знаке.
 func round3(x float64) float64 { return math.Floor(float64(x*1000)+0.5) / 1000 }
 
 func keys(list []*Candidate) []string {
@@ -527,9 +479,6 @@ func Decide(a Analysis, path []string) Decision {
 		}
 	}
 
-	// Ветка по умолчанию: QA без признаков автотестов — ручное тестирование
-	// («Тестировщик ПО», «Инженер по тестированию»). Одно упоминание в тексте вакансии
-	// признаком не считается: нужно название, навыки или две разные формулировки.
 	fallback := ""
 	if !root {
 		if n := nodeAt(path); n != nil {
@@ -563,14 +512,11 @@ func Decide(a Analysis, path []string) Decision {
 	if root {
 		min = RootMin
 	}
-	// Без признаков от работодателя (название, навыки) направление не выбираем сами:
-	// в тексте упоминается слишком много чужих ролей («в команде аналитики и QA»).
+
 	if top.Score < min || (root && top.Strong == 0) {
 		return Decision{Kind: Ask, Candidates: all, Reason: "weak"}
 	}
 
-	// Внутри ветки одно упоминание в тексте — слабый повод: «CISO» с фразой про пентест
-	// в описании остаётся просто «Безопасностью». Спорят несколько слабых — останавливаемся на ветке.
 	if !root && top.Strong == 0 && top.Score < 1 {
 		if second != nil && second.Score > 0 {
 			return Decision{Kind: Ask, Candidates: all, Reason: "weak"}
@@ -579,8 +525,7 @@ func Decide(a Analysis, path []string) Decision {
 	}
 
 	strongInTitle := func(c *Candidate) bool { return c.Title >= ZoneWeight[ZoneTitle]*0.8 }
-	// Если лидер назван в названии, а соперник набрал баллы только навыками и текстом,
-	// верим названию: работодатель сам написал, кого ищет.
+
 	var close, extra []*Candidate
 	for _, c := range list[1:] {
 		if c.Score*Margin > top.Score && !(strongInTitle(top) && !strongInTitle(c)) {

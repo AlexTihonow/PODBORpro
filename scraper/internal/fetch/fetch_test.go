@@ -110,7 +110,7 @@ func TestFetchParsesAndDeletesHTML(t *testing.T) {
 		t.Error("снятая вакансия (200 со страницей архива) осталась в links.json")
 	}
 	if _, ok := st.Link("fake:4"); ok {
-		t.Error("404 при скачивании — ссылка должна удалиться")
+		t.Error("404 при скачивании - ссылка должна удалиться")
 	}
 	if l, _ := st.Link("fake:1"); l.FetchedAt == nil {
 		t.Error("fetched_at не поставлен")

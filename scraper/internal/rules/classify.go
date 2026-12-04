@@ -1,5 +1,3 @@
-// Package rules размечает вакансии правилами: теги по дереву направлений, грейд,
-// формат работы и требование английского. Без модели и без сети.
 package rules
 
 import (
@@ -9,8 +7,6 @@ import (
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/sources"
 )
 
-// Version попадает в tagged_with: при изменении правил её стоит поднять,
-// чтобы отличать разметку разных версий.
 const Version = "rules@0.3.0"
 
 const ruleConfidence = 0.95
@@ -25,7 +21,7 @@ type Item struct {
 
 type Result struct {
 	Tags        []sources.Tag
-	Labels      map[string]sources.Label // grade, work_format, english
+	Labels      map[string]sources.Label
 	NeedsReview bool
 }
 
@@ -68,12 +64,11 @@ func walk(a Analysis, path []string, conf float64) []sources.Tag {
 			tags = append(tags, walk(a, next, min(conf, p.Confidence))...)
 		}
 		return tags
-	default: // Ask: правила не уверены, какую ветку выбрать, — остаёмся на текущем уровне.
+	default:
 		return finish(path, conf, "low_confidence")
 	}
 }
 
-// Добавляет теги-признаки (AI-интеграция, AI-assisted и т. п.) к основным тегам.
 func withAttributes(a Analysis, tags []sources.Tag) []sources.Tag {
 	if Decide(a, nil).Kind == NotIT {
 		return tags
@@ -115,8 +110,6 @@ func finish(path []string, conf float64, stopped string) []sources.Tag {
 
 func unknown() sources.Label { return sources.Label{Value: nil, Confidence: 0, Source: "rule"} }
 
-// ——— Грейд, формат работы, английский ———
-
 var gradePatterns = []struct {
 	grade   string
 	pattern *regexp.Regexp
@@ -138,12 +131,11 @@ var experienceGrades = []struct {
 	grades  [2]string
 }{
 	{regexp.MustCompile(`(?i)(не требуется|нет опыта|без опыта)`), [2]string{"intern", "junior"}},
-	{regexp.MustCompile(`1\s*[–-]\s*3`), [2]string{"junior", "middle"}},
-	{regexp.MustCompile(`3\s*[–-]\s*6`), [2]string{"middle", "senior"}},
+	{regexp.MustCompile(`1\s*[\x{2013}-]\s*3`), [2]string{"junior", "middle"}},
+	{regexp.MustCompile(`3\s*[\x{2013}-]\s*6`), [2]string{"middle", "senior"}},
 	{regexp.MustCompile(`(?i)(более 6|от 6|6\+)`), [2]string{"senior", "lead"}},
 }
 
-// Грейд из названия, если в нём назван ровно один уровень.
 func gradeFromTitle(title string) (sources.Label, bool) {
 	var found []string
 	for _, g := range gradePatterns {
@@ -157,8 +149,6 @@ func gradeFromTitle(title string) (sources.Label, bool) {
 	return sources.Label{Value: found[0], Confidence: ruleConfidence, Source: "rule"}, true
 }
 
-// Грейд по требуемому опыту, если в названии его нет: нижняя граница диапазона.
-// Стажёра по одному опыту не ставим — «без опыта» чаще значит junior.
 func gradeFromExperience(experience string) (sources.Label, bool) {
 	r, ok := gradesForExperience(experience)
 	if !ok {
@@ -171,7 +161,6 @@ func gradeFromExperience(experience string) (sources.Label, bool) {
 	return sources.Label{Value: value, Confidence: 0.6, Source: "rule"}, true
 }
 
-// Два соседних грейда, подходящих под опыт с сайта.
 func gradesForExperience(experience string) ([2]string, bool) {
 	for _, e := range experienceGrades {
 		if e.pattern.MatchString(experience) {
@@ -199,8 +188,6 @@ func workFormatFromSource(raw string) (sources.Label, bool) {
 	return sources.Label{Value: value, Confidence: ruleConfidence, Source: "source"}, true
 }
 
-// Английский: уровень назван — требуется; не упомянут — не требуется; упомянут без
-// уровня («будет плюсом») — скорее требуется.
 func englishRule(text string, skills []string) sources.Label {
 	haystack := strings.Join(skills, ". ") + ". " + text
 	switch {

@@ -59,7 +59,7 @@ func TestSyncKeepsManualLabels(t *testing.T) {
 	if err := Sync(path, []sources.Vacancy{vac("1", "Go")}); err != nil {
 		t.Fatal(err)
 	}
-	// Разметчик заполнил первую вакансию.
+
 	items := readItems(t, path)
 	senior := "senior"
 	items[0].Tags, items[0].Grade, items[0].Comment = []string{"backend/go"}, &senior, "проверено"
@@ -67,7 +67,7 @@ func TestSyncKeepsManualLabels(t *testing.T) {
 	if err := os.WriteFile(path, append(line, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Сборщик скачал ещё одну и обновил первую.
+
 	if err := Sync(path, []sources.Vacancy{vac("1", "Go (обновлено)"), vac("2", "Python")}); err != nil {
 		t.Fatal(err)
 	}

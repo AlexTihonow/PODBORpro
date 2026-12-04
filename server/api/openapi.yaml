@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: PODBORpro — REST-интерфейс
+  title: PODBORpro - REST-интерфейс
   version: 1.0.0-draft
   description: |
     Договор между сервером, клиентской частью и тестированием.
@@ -8,7 +8,7 @@ info:
     а сервер отвечает заглушками из `example` для адресов, которые ещё не реализованы.
 
     После закрепления v1 (09.10) файл меняется только через запрос на слияние
-    с пометкой «меняет договор», одобренный клиентской частью и тестировщиком.
+    с пометкой 'меняет договор', одобренный клиентской частью и тестировщиком.
 
     ## Общие правила
 
@@ -21,7 +21,7 @@ info:
     | Вход | Заголовок `Authorization: Bearer <токен>` |
     | Пустые значения | `null`, а не отсутствующее поле и не `0` |
 
-    Чужой ресурс и несуществующий выглядят одинаково — **404**, никогда не 403.
+    Чужой ресурс и несуществующий выглядят одинаково - **404**, никогда не 403.
 
 servers:
   - url: /api/v1
@@ -68,7 +68,7 @@ paths:
       summary: Регистрация
       description: |
         Создаёт пользователя и пустой профиль в одной транзакции, сразу выдаёт токен.
-        Почта приводится к нижнему регистру. Пароль — от 8 символов, имя — не пустое.
+        Почта приводится к нижнему регистру. Пароль - от 8 символов, имя - не пустое.
       security: []
       requestBody:
         required: true
@@ -99,10 +99,10 @@ paths:
     post:
       tags: [auth]
       operationId: login
-      summary: Вход, в ответ — токен доступа
+      summary: Вход, в ответ - токен доступа
       description: |
         Токен действует 24 часа, продления нет. Если аккаунта с такой почтой нет,
-        ответ 404 `account_not_found` — клиент переводит человека на регистрацию.
+        ответ 404 `account_not_found` - клиент переводит человека на регистрацию.
       security: []
       requestBody:
         required: true
@@ -221,9 +221,9 @@ paths:
       description: |
         Файл сохраняется и сразу разбирается правилами, без нейросети: имя, желаемая
         должность, уровень, город, зарплата, формат работы и навыки (по словарю навыков
-        и каталогу вакансий). Найденное возвращается в `parsed` — клиент предлагает его
+        и каталогу вакансий). Найденное возвращается в `parsed` - клиент предлагает его
         в онбординге. Имя из резюме записывается в профиль, только если пользователь
-        не указал своё (стоит «Соискатель»). Если в файле нет текста (скан),
+        не указал своё (стоит 'Соискатель'). Если в файле нет текста (скан),
         `resume_status` = `failed`. Новый файл заменяет старый.
       requestBody:
         required: true
@@ -473,7 +473,7 @@ paths:
       parameters:
         - name: city
           in: query
-          description: Если не задан — города из профиля
+          description: Если не задан - города из профиля
           schema: { type: string }
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PerPage"
@@ -505,7 +505,7 @@ paths:
       operationId: createLetter
       summary: Составить черновик письма к вакансии
       description: |
-        Синхронный запрос, ответ — до 30 секунд. Если отклика на вакансию ещё нет,
+        Синхронный запрос, ответ - до 30 секунд. Если отклика на вакансию ещё нет,
         он создаётся в статусе `draft`. Фрагменты, которых нет в портфолио,
         перечислены в `unverified` (позиции в символах, `end` не включается).
         Письмо никогда не отправляется само.
@@ -551,15 +551,15 @@ paths:
       description: |
         Сервер сам берёт профиль вошедшего пользователя и вакансию из своего каталога
         и вызывает Z.AI (модель `glm-4.7-flash`). Тело запроса не нужно и игнорируется.
-        Письмо **не сохраняется** — его можно отредактировать и скопировать на клиенте.
+        Письмо **не сохраняется** - его можно отредактировать и скопировать на клиенте.
         Синхронный запрос: ответ до `ZAI_TIMEOUT_SECONDS` (по умолчанию 60 с).
 
         Модели передаются только: желаемая должность и уровень, навыки, города и форматы
-        работы из профиля, тон письма; из вакансии — название, компания, город, уровень,
+        работы из профиля, тон письма; из вакансии - название, компания, город, уровень,
         формат, навыки и описание. Имя, почта и идентификаторы не передаются.
 
-        Лимит — `COVER_LETTER_LIMIT_PER_HOUR` писем в час на пользователя (по умолчанию 10)
-        и одно одновременно; при превышении — 429 `rate_limited` с заголовком `Retry-After`.
+        Лимит - `COVER_LETTER_LIMIT_PER_HOUR` писем в час на пользователя (по умолчанию 10)
+        и одно одновременно; при превышении - 429 `rate_limited` с заголовком `Retry-After`.
       responses:
         "200":
           description: Письмо составлено
@@ -589,7 +589,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: { code: letter_provider_error, message: "Не удалось составить письмо, попробуйте ещё раз" } }
         "503":
-          description: Составление писем выключено — на сервере не задан `ZAI_API_KEY` (`letter_service_unavailable`)
+          description: Составление писем выключено - на сервере не задан `ZAI_API_KEY` (`letter_service_unavailable`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -610,7 +610,7 @@ paths:
       summary: Готовый промт письма для внешней нейросети
       description: |
         Тот же текст, что сервер отправляет модели (правила, профиль вошедшего пользователя
-        и вакансия из каталога), одним блоком — чтобы вставить его в любую нейросеть,
+        и вакансия из каталога), одним блоком - чтобы вставить его в любую нейросеть,
         если `POST /vacancies/{id}/cover-letter` не сработал. Модель не вызывается,
         лимит писем не расходуется, ключ Z.AI не нужен.
       responses:
@@ -651,7 +651,7 @@ paths:
       operationId: patchLetter
       summary: Сохранить правки
       description: |
-        Создаёт новую версию. `version` — номер версии, которую правил человек:
+        Создаёт новую версию. `version` - номер версии, которую правил человек:
         если с тех пор появилась более новая, ответ 409 `version_conflict`.
       requestBody:
         required: true
@@ -707,14 +707,14 @@ paths:
       summary: Мои отклики (доска)
       description: |
         Все отклики пользователя без постраничной разбивки: это карточки доски.
-        Внутри колонки (status) порядок задаёт position — 0 сверху.
+        Внутри колонки (status) порядок задаёт position - 0 сверху.
       parameters:
         - name: status
           in: query
           schema: { $ref: "#/components/schemas/ApplicationStatus" }
       responses:
         "200":
-          description: Отклики по колонкам доски, внутри колонки — по position
+          description: Отклики по колонкам доски, внутри колонки - по position
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApplicationPage" }
@@ -735,7 +735,7 @@ paths:
       tags: [applications]
       operationId: createApplication
       summary: Создать отклик
-      description: Отклик создаётся в колонке «Черновик» сверху. Карточка вакансии сохраняется снимком на момент создания.
+      description: Отклик создаётся в колонке 'Черновик' сверху. Карточка вакансии сохраняется снимком на момент создания.
       requestBody:
         required: true
         content:
@@ -765,7 +765,7 @@ paths:
       tags: [applications]
       operationId: deleteApplications
       summary: Очистить колонку доски
-      description: Удаляет все отклики пользователя с указанным статусом (кнопка «Очистить все» в «Отказе»).
+      description: Удаляет все отклики пользователя с указанным статусом (кнопка 'Очистить все' в 'Отказе').
       parameters:
         - name: status
           in: query
@@ -903,7 +903,7 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: { code: validation_error, message: Пароль должен быть не короче 8 символов } }
     Unauthorized:
-      description: Нет токена, он просрочен или подделан — нужно войти заново (код `unauthorized`)
+      description: Нет токена, он просрочен или подделан - нужно войти заново (код `unauthorized`)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -915,7 +915,7 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: { code: forbidden, message: Недостаточно прав } }
     NotFound:
-      description: Ресурса нет или он чужой — ответ одинаковый (код `not_found`)
+      description: Ресурса нет или он чужой - ответ одинаковый (код `not_found`)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -980,7 +980,7 @@ components:
         password: { type: string, minLength: 8 }
         full_name:
           type: string
-          description: Имя; если не передано или пустое — «Соискатель»
+          description: Имя; если не передано или пустое - 'Соискатель'
           x-go-type-skip-optional-pointer: true
 
     LoginRequest:
@@ -1064,7 +1064,7 @@ components:
           description: |
             Навыки, отмеченные пользователем, по названию (полный список, заменяет прежний).
             Пока нет справочника `/skills`, это основной способ сохранить навыки.
-            В ответе `GET /me` они приходят в `profile.skills`, `id` — порядковый номер.
+            В ответе `GET /me` они приходят в `profile.skills`, `id` - порядковый номер.
             Эти навыки получает языковая модель при составлении письма.
           items: { type: string, minLength: 1, maxLength: 60 }
 
@@ -1077,7 +1077,7 @@ components:
 
     ResumeParsed:
       type: object
-      description: Что нашлось в резюме; поля, которых не нашлось, — null или пустой список.
+      description: Что нашлось в резюме; поля, которых не нашлось, - null или пустой список.
       required: [full_name, target_title, target_grade, city, salary_from, work_formats, skills]
       properties:
         full_name: { type: [string, "null"] }
@@ -1159,7 +1159,7 @@ components:
           enum: [office, remote, hybrid, null]
         salary_from:
           type: [integer, "null"]
-          description: "`null` — зарплата не указана. Никогда не `0` и никогда не угадывается"
+          description: "`null` - зарплата не указана. Никогда не `0` и никогда не угадывается"
         salary_to: { type: [integer, "null"] }
         currency: { type: [string, "null"], description: "Код ISO 4217: RUB, USD, EUR" }
         skills:
@@ -1246,7 +1246,7 @@ components:
         total: { type: integer }
         simplified:
           type: boolean
-          description: "`true` — подбор упрощён (без смысловой близости), клиентская часть показывает пометку"
+          description: "`true` - подбор упрощён (без смысловой близости), клиентская часть показывает пометку"
 
     TextFragment:
       type: object
@@ -1261,7 +1261,7 @@ components:
       properties:
         tone:
           $ref: "#/components/schemas/Tone"
-          description: Если не задан — тон из профиля
+          description: Если не задан - тон из профиля
 
     Letter:
       type: object
@@ -1274,7 +1274,7 @@ components:
         version: { type: integer, minimum: 1 }
         unverified:
           type: array
-          description: Фрагменты, которых нет в портфолио — подсвечиваются в редакторе
+          description: Фрагменты, которых нет в портфолио - подсвечиваются в редакторе
           items: { $ref: "#/components/schemas/TextFragment" }
         updated_at: { type: string, format: date-time }
 
@@ -1329,7 +1329,7 @@ components:
         id: { type: integer, format: int64 }
         vacancy: { $ref: "#/components/schemas/Vacancy" }
         status: { $ref: "#/components/schemas/ApplicationStatus" }
-        position: { type: integer, minimum: 0, description: "Место карточки в колонке, 0 — сверху" }
+        position: { type: integer, minimum: 0, description: "Место карточки в колонке, 0 - сверху" }
         letter_id: { type: [integer, "null"], format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -1357,7 +1357,7 @@ components:
         position:
           type: integer
           minimum: 0
-          description: Куда поставить карточку в колонке status (0 — сверху). Без поля — в конец колонки.
+          description: Куда поставить карточку в колонке status (0 - сверху). Без поля - в конец колонки.
 
     CollectionRun:
       type: object

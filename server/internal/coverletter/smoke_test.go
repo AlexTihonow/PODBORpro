@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// TestSmokeRealZAI обращается к настоящему Z.AI. Запускается только вручную:
-//
-//	ZAI_SMOKE=1 ZAI_API_KEY=... go test -run TestSmokeRealZAI -v ./internal/coverletter/
 func TestSmokeRealZAI(t *testing.T) {
 	if os.Getenv("ZAI_SMOKE") != "1" {
 		t.Skip("ручная проверка: задайте ZAI_SMOKE=1 и ZAI_API_KEY")

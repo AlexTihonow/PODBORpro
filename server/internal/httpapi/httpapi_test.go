@@ -147,15 +147,15 @@ func TestEveryOperationResponds(t *testing.T) {
 			if method == "POST" && strings.HasPrefix(path, "/auth/") {
 				continue
 			}
-			// Письмо через модель зависит от каталога и ключа Z.AI — проверяется отдельно.
+
 			if strings.HasPrefix(path, "/vacancies/{id}/cover-letter") {
 				continue
 			}
-			// Загрузка резюме принимает файл формой — проверяется в resume_test.go.
+
 			if path == "/portfolio/resume" {
 				continue
 			}
-			// Доска откликов хранится в базе — проверяется в applications_test.go.
+
 			if strings.HasPrefix(path, "/applications") {
 				continue
 			}

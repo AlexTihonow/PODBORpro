@@ -56,7 +56,7 @@ export function scoreBreakdown(item) {
         return `<div class="score-part">
           <div class="score-part__row">
             <span class="score-part__label">${part.label}</span>
-            <span class="score-part__value">${value == null ? "—" : `${percent}%`}</span>
+            <span class="score-part__value">${value == null ? "-" : `${percent}%`}</span>
           </div>
           <div class="score-bar"><span class="score-bar__fill" style="width:${percent}%"></span></div>
         </div>`;

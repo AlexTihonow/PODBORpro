@@ -23,9 +23,6 @@ jobs:
       - name: Set base path
         run: sed -i 's|<base href="/"[^>]*>|<base href="/${{ github.event.repository.name }}/">|' web/index.html
 
-      # Pages serves files with max-age=600, so browsers keep old JS/CSS for up to
-      # 10 minutes after a deploy. Give every local asset URL a per-commit ?v= so a
-      # new deploy is always fetched fresh. Runs before the SPA fallback copy.
       - name: Cache busting
         run: |
           v="${GITHUB_SHA::8}"

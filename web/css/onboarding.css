@@ -293,7 +293,6 @@
   color: #fff;
 }
 
-/* Hierarchical direction picker: each chosen direction opens a nested branch. */
 .tag-tree {
   display: grid;
   gap: 10px;

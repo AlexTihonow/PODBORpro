@@ -11,7 +11,6 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/internal/catalog"
 )
 
-// testCatalog — каталог из вакансий с номерами 1..99.
 type testCatalog struct{}
 
 func (testCatalog) Find(_ context.Context, id int64) (catalog.Vacancy, error) {
@@ -24,7 +23,6 @@ func (testCatalog) Find(_ context.Context, id int64) (catalog.Vacancy, error) {
 		PublishedAt: "2026-11-06T11:56:56.648Z", Skills: []catalog.Skill{{ID: 1, Name: "Go"}}}, nil
 }
 
-// boardOf — колонки доски в виде "draft:3,1 sent:2" (номера вакансий по порядку position).
 func boardOf(t *testing.T, items []api.Application) string {
 	t.Helper()
 	cols := map[api.ApplicationStatus][]string{}
@@ -61,7 +59,7 @@ func TestApplicationsBoard(t *testing.T) {
 		}
 		return page.Items
 	}
-	ids := map[int64]int64{} // вакансия → отклик
+	ids := map[int64]int64{}
 	create := func(t *testing.T, vacancyID int64) {
 		t.Helper()
 		resp, body := do(t, srv, "POST", "/api/v1/applications", token, fmt.Sprintf(`{"vacancy_id": %d}`, vacancyID))
@@ -98,13 +96,13 @@ func TestApplicationsBoard(t *testing.T) {
 	}
 	expect(t, "draft:4,3,2,1")
 
-	t.Run("повторный отклик → 409", func(t *testing.T) {
+	t.Run("повторный отклик -> 409", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/applications", token, `{"vacancy_id": 2}`)
 		if resp.StatusCode != 409 || errorCode(t, body) != "application_exists" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
-	t.Run("нет вакансии → 404", func(t *testing.T) {
+	t.Run("нет вакансии -> 404", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/applications", token, `{"vacancy_id": 500}`)
 		if resp.StatusCode != 404 {
 			t.Fatalf("%d %s", resp.StatusCode, body)
@@ -116,13 +114,13 @@ func TestApplicationsBoard(t *testing.T) {
 	expect(t, "draft:4,2 sent:1,3")
 	move(t, 4, `{"status": "sent", "position": 1}`)
 	expect(t, "draft:2 sent:1,4,3")
-	move(t, 3, `{"status": "sent", "position": 0}`) // внутри колонки
+	move(t, 3, `{"status": "sent", "position": 0}`)
 	expect(t, "draft:2 sent:3,1,4")
 	move(t, 1, `{"status": "rejected", "position": 99}`)
 	move(t, 2, `{"status": "rejected"}`)
 	expect(t, "sent:3,4 rejected:1,2")
 
-	t.Run("неверный статус → 400", func(t *testing.T) {
+	t.Run("неверный статус -> 400", func(t *testing.T) {
 		if code := move(t, 3, `{"status": "archived"}`); code != 400 {
 			t.Fatalf("%d", code)
 		}

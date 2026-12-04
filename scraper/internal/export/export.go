@@ -3,6 +3,8 @@ package export
 import (
 	"hash/fnv"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,7 +46,16 @@ type Vacancy struct {
 	NeedsReview bool                     `json:"needs_review"`
 }
 
-func Run(st *data.Store, out string, log *slog.Logger) error {
+func Run(st *data.Store, out string, max int, log *slog.Logger) error {
+	var prev *Catalog
+	if _, err := os.Stat(out); err == nil {
+		prev = &Catalog{}
+		if err := jsonfile.Read(out, prev); err != nil {
+			log.Warn("прежний каталог не читается, сводку обновлений пропускаю", "err", err)
+			prev = nil
+		}
+	}
+
 	vacancies := st.Vacancies(nil)
 	slices.SortFunc(vacancies, func(a, b sources.Vacancy) int { return b.PublishedAt.Compare(a.PublishedAt) })
 
@@ -54,6 +65,9 @@ func Run(st *data.Store, out string, log *slog.Logger) error {
 	tagged := 0
 
 	for _, v := range vacancies {
+		if max > 0 && len(c.Items) >= max {
+			break
+		}
 		id := numericID(v)
 		if seen[id] {
 			continue
@@ -67,6 +81,9 @@ func Run(st *data.Store, out string, log *slog.Logger) error {
 	}
 
 	log.Info("экспорт", "vacancies", len(c.Items), "tagged", tagged, "out", out)
+	if err := recordUpdate(filepath.Dir(out), prev, c, log); err != nil {
+		return err
+	}
 	return jsonfile.Write(out, c)
 }
 
@@ -103,7 +120,7 @@ func skills(v sources.Vacancy) []string {
 	var out []string
 	for _, s := range v.SkillsRaw {
 		low := strings.ToLower(s)
-		if !strings.Contains(s, " — ") && !strings.HasPrefix(low, "английск") && !strings.HasPrefix(low, "english") {
+		if !strings.Contains(s, " \u2014 ") && !strings.HasPrefix(low, "английск") && !strings.HasPrefix(low, "english") {
 			out = append(out, s)
 		}
 	}
@@ -134,7 +151,7 @@ func numericID(v sources.Vacancy) int64 {
 	return int64(h.Sum32())
 }
 
-var cleaner = strings.NewReplacer("&nbsp;", " ", " ", " ")
+var cleaner = strings.NewReplacer("&nbsp;", " ", "\u00a0", " ")
 
 func clean(s string) string {
 	return strings.TrimSpace(cleaner.Replace(s))

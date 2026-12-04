@@ -47,7 +47,7 @@ func TestExtractAndParseFiles(t *testing.T) {
 					t.Errorf("общее слово %s попало в навыки: %v", generic, p.Skills)
 				}
 			}
-			// Golang — тот же навык, что Go: второй раз не добавляется.
+
 			if slices.Contains(p.Skills, "Golang") {
 				t.Errorf("повтор Go/Golang: %v", p.Skills)
 			}
@@ -61,7 +61,7 @@ func TestParseEdgeCases(t *testing.T) {
 		t.Errorf("имя %q", p.FullName)
 	}
 	if p.City != "" {
-		t.Errorf("«Городская» — не город: %q", p.City)
+		t.Errorf("'Городская' - не город: %q", p.City)
 	}
 	if slices.Contains(p.Skills, "Go") {
 		t.Errorf("Go найден внутри Google/годовой: %v", p.Skills)

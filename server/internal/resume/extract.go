@@ -1,5 +1,3 @@
-// Package resume достаёт текст из файла резюме (PDF, DOCX) и разбирает его
-// правилами — без нейросети: имя, желаемая должность, город, зарплата, навыки.
 package resume
 
 import (
@@ -14,7 +12,6 @@ import (
 	"github.com/ledongthuc/pdf"
 )
 
-// MaxSize — предел размера файла резюме.
 const MaxSize = 10 << 20
 
 var (
@@ -22,7 +19,6 @@ var (
 	ErrNoText      = errors.New("resume: в файле нет текста")
 )
 
-// Kind определяет формат по содержимому, а не по имени файла.
 func Kind(data []byte) string {
 	switch {
 	case bytes.HasPrefix(data, []byte("%PDF-")):
@@ -33,7 +29,6 @@ func Kind(data []byte) string {
 	return ""
 }
 
-// ExtractText возвращает текст резюме построчно.
 func ExtractText(data []byte) (string, error) {
 	var (
 		text string
@@ -57,7 +52,6 @@ func ExtractText(data []byte) (string, error) {
 }
 
 func pdfText(data []byte) (text string, err error) {
-	// Библиотека может паниковать на повреждённых файлах.
 	defer func() {
 		if r := recover(); r != nil {
 			text, err = "", fmt.Errorf("resume: не удалось прочитать PDF: %v", r)
@@ -90,8 +84,6 @@ func pdfText(data []byte) (text string, err error) {
 	return b.String(), nil
 }
 
-// needsSpace: куски текста в строке PDF идут без пробелов, если между ними
-// заметный зазор — это граница слов.
 func needsSpace(prev, cur pdf.Text) bool {
 	if strings.HasSuffix(prev.S, " ") || strings.HasPrefix(cur.S, " ") {
 		return false
@@ -119,8 +111,6 @@ func docxText(data []byte) (string, error) {
 	return "", ErrUnsupported
 }
 
-// wordXMLText собирает текст из <w:t>, абзацы <w:p> — отдельные строки,
-// табуляции и переносы <w:tab>, <w:br> — пробел и перевод строки.
 func wordXMLText(r io.Reader) (string, error) {
 	dec := xml.NewDecoder(r)
 	var b strings.Builder

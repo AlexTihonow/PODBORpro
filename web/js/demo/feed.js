@@ -4,8 +4,6 @@ import { listVacancies, loadCatalog, skillKey, tagMatches, toCard } from "./cata
 const GRADES = ["intern", "junior", "middle", "senior", "lead"];
 const WEIGHTS = { similarity: 0.35, skills: 0.35, grade: 0.15, freshness: 0.15 };
 const FRESHNESS_DAYS = 30;
-// Words (already cut to 6 chars by words()) that appear in almost every title and
-// therefore say nothing about fit: without this every "Разработчик ..." matched every profile.
 const GENERIC_WORDS = new Set([
   "разраб", "програ", "develo", "engine", "специа", "инжене", "сотруд", "работа",
   "junior", "middle", "senior", "lead", "джун", "мидл", "сеньор", "стажер", "стажёр",
@@ -28,9 +26,7 @@ export async function buildFeed(profile, city) {
     .map((vacancy) => ({ vacancy, item: rank(vacancy, profile, now) }))
     .filter(({ vacancy, item }) => isRelevant(vacancy, item, profile))
     .map(({ item }) => item)
-    // Skill matches first, title-only matches after them; score orders within each group.
     .sort((a, b) => hasSkillMatch(b) - hasSkillMatch(a) || b.score - a.score);
-  // The feed shows every matching vacancy, best first.
   const items = ranked;
 
   cachedFeed = items;
@@ -40,7 +36,6 @@ export async function buildFeed(profile, city) {
 function rank(vacancy, profile, now) {
   const wanted = new Set((profile.skills ?? []).map((skill) => normalize(skill.name)));
   const names = unique(vacancy.skills.map((skill) => skill.name));
-  // Vacancies without a parsed skill list still count a skill named in their title or tags.
   const text = textWords([vacancy.title, ...vacancy.tags.map((tag) => tag.label)].join(" "));
   const matched = unique([
     ...names.filter((name) => wanted.has(normalize(name))),
@@ -48,7 +43,6 @@ function rank(vacancy, profile, now) {
   ]);
   const missing = names.filter((name) => !wanted.has(normalize(name))).slice(0, 4);
   const gradeFit = compareGrades(vacancy.grade, profile.target_grade);
-  // A vacancy inside a chosen direction (Backend / Go) fits the target as well as a title match.
   const inDirection = tagMatches(vacancy.tags, chosenDirections(profile.tags));
 
   const parts = {
@@ -72,9 +66,6 @@ function rank(vacancy, profile, now) {
   };
 }
 
-// The feed is a filter, not just a sort: a vacancy must share a selected skill with the
-// profile. The target title alone admits only vacancies that have no skill list to compare,
-// and is the only criterion when the profile has no skills selected.
 function isRelevant(vacancy, item, profile) {
   const { matched_skills: matched, parts, in_direction: inDirection } = item.explanation;
   if (matched.length > 0 || inDirection) return true;
@@ -82,7 +73,6 @@ function isRelevant(vacancy, item, profile) {
   return parts.similarity > 0 && (!hasProfileSkills || vacancy.skills.length === 0);
 }
 
-// Only the most specific choices count: picking Backend and then Go means "Go", not all of Backend.
 function chosenDirections(tags) {
   const list = tags ?? [];
   return list.filter((path) => !list.some((other) => other.startsWith(`${path}/`)));

@@ -1,21 +1,3 @@
-"""Сырые logits RuBERT (ONNX) для проверочной выборки.
-
-    python ml/research/rubert_onnx_logits.py \
-        --model release/model_quantized.onnx --model-labels release/model_labels.json \
-        --inputs out/inputs.jsonl --out out/
-
-Токенизация такая же, как в train_rubert_tiny2.ipynb (ячейка 13): AutoTokenizer,
-truncation=True, max_length=512, по одной вакансии без паддинга — так паддинг
-не влияет на logits (см. открытый вопрос о расхождении ONNX/PyTorch).
-
-Пишет:
-  logits.npy           float32 [n, 27] в порядке model_labels.json
-  logits_ids.jsonl     {"id": ...} в порядке строк logits.npy
-  latency.json         p50/p95/max времени инференса одной вакансии, мс
-
-Зависимости: pip install onnxruntime transformers numpy
-"""
-
 from __future__ import annotations
 
 import argparse

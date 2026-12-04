@@ -52,7 +52,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	case errors.As(err, &tooLarge):
 		writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Слишком большой запрос")
 	case err != nil:
-		writeError(w, http.StatusBadRequest, "invalid_json", "Тело запроса — не JSON нужного вида")
+		writeError(w, http.StatusBadRequest, "invalid_json", "Тело запроса - не JSON нужного вида")
 	}
 	return err == nil
 }
@@ -88,7 +88,6 @@ type statusRecorder struct {
 	status int
 }
 
-// Unwrap нужен http.ResponseController (продление записи для долгих запросов).
 func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
 func (r *statusRecorder) WriteHeader(code int) {

@@ -31,8 +31,7 @@ func main() {
 	migrateOnly := flag.Bool("migrate-only", false, "применить изменения схемы и выйти")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	// Локальные секреты (ZAI_API_KEY) — из .env в корне репозитория или рядом
-	// с сервером; явно заданные переменные окружения важнее файла.
+
 	envFile, err := dotenv.Load(cmp.Or(os.Getenv("ENV_FILE"), ".env"), "../.env")
 	if err != nil {
 		log.Error("не удалось прочитать .env", "err", err)
@@ -124,8 +123,6 @@ func run(log *slog.Logger, migrateOnly bool) error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-// coverLetterConfig собирает генерацию писем из окружения. Без ZAI_API_KEY
-// сервер стартует, а POST /vacancies/{id}/cover-letter отвечает 503.
 func coverLetterConfig(log *slog.Logger, webDir string) (httpapi.CoverLetterConfig, error) {
 	cfg, err := coverletter.ConfigFromEnv(os.Getenv)
 	if err != nil {
@@ -143,11 +140,11 @@ func coverLetterConfig(log *slog.Logger, webDir string) (httpapi.CoverLetterConf
 		Timeout:   cfg.Timeout,
 	}
 	if !cfg.Enabled() {
-		log.Warn("ZAI_API_KEY не задан — составление писем отключено (ответ 503)")
+		log.Warn("ZAI_API_KEY не задан - составление писем отключено (ответ 503)")
 		return out, nil
 	}
 	out.Generator = coverletter.NewService(coverletter.NewClient(cfg))
-	// Ключ в лог не пишем — только модель, адрес и таймаут.
+
 	log.Info("составление писем включено", "model", cfg.Model, "base_url", cfg.BaseURL,
 		"timeout_s", cfg.Timeout.Seconds(), "limit_per_hour", limit)
 	return out, nil

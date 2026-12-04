@@ -19,7 +19,7 @@ test("Закрытая страница без входа перенаправл
   await expect(page).toHaveURL(/.*\/login/);
 });
 
-test("Несуществующая страница показывает «Не найдено»", async ({ page }) => {
+test("Несуществующая страница показывает 'Не найдено'", async ({ page }) => {
   await page.goto("/nichego");
   await expect(page.getByTestId("not-found-title")).toContainText("Не найдено");
 });

@@ -56,15 +56,13 @@ export function renderLoginPage() {
     formError.innerHTML = "";
     if (!checkAll([email, password])) return;
 
-    setLoading(submit, true, "Входим…");
+    setLoading(submit, true, "Входим...");
     try {
       const response = await login(email.input.value.trim(), password.input.value);
       const onboarding = await startSession(response);
       navigate(onboarding ? "/onboarding" : from || "/feed");
     } catch (error) {
       if (error instanceof ApiError && error.status === 404 && error.code === "account_not_found") {
-        // Аккаунта нет — переводим на регистрацию. Почта идёт в адрес, пароль — только
-        // в history.state, чтобы не светиться в URL и истории браузера.
         const target = `/register?email=${encodeURIComponent(email.input.value.trim())}`;
         navigate(target, { email: email.input.value.trim(), password: password.input.value, notFound: true });
         return;

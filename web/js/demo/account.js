@@ -3,11 +3,9 @@ import { getProfile, getStoredUser, setProfile } from "../core/session.js";
 import { clone } from "./util.js";
 
 const DEMO_USER = { id: 42, email: "ivan@mail.ru", full_name: "Иван Петров", is_admin: false };
-// Как на сервере: имя, если при регистрации его не указали.
 const DEFAULT_FULL_NAME = "Соискатель";
 const TAKEN_EMAILS = new Set(["taken@mail.ru", "taken@example.com"]);
 const SESSION_DAYS = 7;
-// В демо-режиме «незарегистрированные» почты: new@…, nobody@…
 const UNKNOWN_EMAIL = /^(new|nobody)@/;
 
 const DEFAULT_PROFILE = {

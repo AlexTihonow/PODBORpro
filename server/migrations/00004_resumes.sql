@@ -1,5 +1,4 @@
 -- +goose Up
--- Файл резюме пользователя и результат разбора правилами (последний загруженный).
 CREATE TABLE resumes (
     user_id      bigint PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     file_name    text        NOT NULL,

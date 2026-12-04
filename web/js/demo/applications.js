@@ -1,5 +1,3 @@
-// Демо-версия доски откликов: повторяет поведение сервера (позиции в колонке
-// плотные, 0 — сверху), а хранит всё в localStorage браузера.
 import { ApiError, notFound } from "../api/error.js";
 import { findVacancy, toCard } from "./catalog.js";
 import { clone, nowIso } from "./util.js";
@@ -72,7 +70,7 @@ export async function createApplication(body) {
 }
 
 export async function patchApplication(id, body) {
-  if (!STATUSES.includes(body.status)) throw validation("status — одно из: draft, sent, interview, offer, rejected");
+  if (!STATUSES.includes(body.status)) throw validation("status - одно из: draft, sent, interview, offer, rejected");
   const items = load();
   const item = items.find((application) => application.id === id);
   if (!item) throw notFound("Отклик не найден");
@@ -103,7 +101,7 @@ export async function deleteApplication(id) {
 
 export async function deleteApplications(query) {
   const status = query.get("status");
-  if (!STATUSES.includes(status)) throw validation("status — одно из: draft, sent, interview, offer, rejected");
+  if (!STATUSES.includes(status)) throw validation("status - одно из: draft, sent, interview, offer, rejected");
   save(load().filter((item) => item.status !== status));
   return null;
 }

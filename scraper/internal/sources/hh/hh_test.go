@@ -34,7 +34,7 @@ func TestParseFields(t *testing.T) {
 		sources.Link{Source: Code, ExternalID: "138669157", URL: "https://hh.ru/vacancy/138669157"})
 	st.Must(t, err)
 	if v.SalaryFrom == nil || *v.SalaryFrom != 250000 || v.SalaryTo == nil || *v.SalaryTo != 350000 {
-		t.Errorf("зарплата: %v–%v", v.SalaryFrom, v.SalaryTo)
+		t.Errorf("зарплата: %v-%v", v.SalaryFrom, v.SalaryTo)
 	}
 	if v.Currency == nil || *v.Currency != "RUB" {
 		t.Errorf("валюта: %v", v.Currency)
@@ -47,7 +47,7 @@ func TestParseFields(t *testing.T) {
 		sources.Link{Source: Code, ExternalID: "137568898", URL: "https://hh.ru/vacancy/137568898"})
 	st.Must(t, err)
 	if noSalary.SalaryFrom != nil || noSalary.SalaryTo != nil || noSalary.Currency != nil {
-		t.Errorf("зарплата не указана — должно быть null, а не %v–%v", noSalary.SalaryFrom, noSalary.SalaryTo)
+		t.Errorf("зарплата не указана - должно быть null, а не %v-%v", noSalary.SalaryFrom, noSalary.SalaryTo)
 	}
 	if len(noSalary.SkillsRaw) != 7 || noSalary.SkillsRaw[0] != "Git" {
 		t.Errorf("навыки: %v", noSalary.SkillsRaw)
@@ -73,7 +73,7 @@ func TestCanonical(t *testing.T) {
 		}
 	}
 	if _, _, ok := Canonical("https://hh.ru/vacancies/go-razrabotchik"); ok {
-		t.Error("тематическая страница — не вакансия")
+		t.Error("тематическая страница - не вакансия")
 	}
 }
 
@@ -136,14 +136,14 @@ func TestIsGone(t *testing.T) {
 		t.Error("страница архивной вакансии (200) не признана снятой")
 	}
 	if !h.IsGone(404, nil) || !h.IsGone(410, nil) {
-		t.Error("404/410 — вакансии нет")
+		t.Error("404/410 - вакансии нет")
 	}
 	for _, code := range []int{403, 429, 500, 503} {
 		if h.IsGone(code, nil) {
-			t.Errorf("%d — это проблема доступа, а не снятая вакансия", code)
+			t.Errorf("%d - это проблема доступа, а не снятая вакансия", code)
 		}
 	}
 	if h.IsGone(200, []byte("<html><title>Подтвердите, что вы не робот</title></html>")) {
-		t.Error("страница проверки — не повод удалять вакансию")
+		t.Error("страница проверки - не повод удалять вакансию")
 	}
 }

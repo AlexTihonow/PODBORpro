@@ -1,9 +1,3 @@
-// Package labelset ведёт файл для ручной разметки вакансий в формате JSONL:
-// одна строка — одна вакансия.
-//
-// Поля tags, grade и comment заполняет разметчик. Файл переписывается при
-// каждой новой вакансии, но уже сделанная разметка сохраняется: она берётся
-// из текущего файла по полю key.
 package labelset
 
 import (
@@ -39,14 +33,12 @@ type Item struct {
 	Labels
 }
 
-// Labels — то, что заполняет разметчик.
 type Labels struct {
 	Tags    []string `json:"tags"`
 	Grade   *string  `json:"grade"`
 	Comment string   `json:"comment"`
 }
 
-// Run переписывает файл по всем собранным вакансиям.
 func Run(st *data.Store, out string, log *slog.Logger) error {
 	vs := st.Vacancies(nil)
 	if err := Sync(out, vs); err != nil {
@@ -56,8 +48,6 @@ func Run(st *data.Store, out string, log *slog.Logger) error {
 	return nil
 }
 
-// Sync записывает вакансии в out, сохраняя разметку из текущего файла.
-// Если текущий файл не читается как JSONL, он не перезаписывается.
 func Sync(out string, vs []sources.Vacancy) error {
 	labels, err := readLabels(out)
 	if err != nil {
@@ -81,7 +71,6 @@ func Sync(out string, vs []sources.Vacancy) error {
 	return os.Rename(tmp.Name(), out)
 }
 
-// Write пишет по строке на вакансию; дубли по key пропускаются.
 func Write(w io.Writer, vs []sources.Vacancy, labels map[string]Labels) error {
 	bw := bufio.NewWriter(w)
 	enc := json.NewEncoder(bw)

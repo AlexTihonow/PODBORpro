@@ -66,7 +66,7 @@ func TestClassifyGradeFromExperience(t *testing.T) {
 	r := Classify(Item{
 		Title:         "Инженер по автоматизации тестирования",
 		Text:          "Автотесты на Python.",
-		Experience:    "3–6 лет",
+		Experience:    "3\u20136 лет",
 		WorkFormatRaw: "на месте работодателя",
 	})
 	if len(r.Tags) == 0 || r.Tags[0].Path != "it/qa/automation" {
@@ -76,16 +76,16 @@ func TestClassifyGradeFromExperience(t *testing.T) {
 		t.Errorf("метки %+v", r.Labels)
 	}
 	if g := Classify(Item{Title: "Аналитик", Experience: "не требуется"}).Labels["grade"].Value; g != "junior" {
-		t.Errorf("без опыта — junior, а не %v", g)
+		t.Errorf("без опыта - junior, а не %v", g)
 	}
 }
 
 func TestGradesForExperience(t *testing.T) {
 	for in, want := range map[string][2]string{
-		"не требуется": {"intern", "junior"},
-		"1–3 года":     {"junior", "middle"},
-		"3–6 лет":      {"middle", "senior"},
-		"более 6 лет":  {"senior", "lead"},
+		"не требуется":  {"intern", "junior"},
+		"1\u20133 года": {"junior", "middle"},
+		"3\u20136 лет":  {"middle", "senior"},
+		"более 6 лет":   {"senior", "lead"},
 	} {
 		if got, ok := gradesForExperience(in); !ok || got != want {
 			t.Errorf("%q: %v", in, got)

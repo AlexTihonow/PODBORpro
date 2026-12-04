@@ -3,15 +3,11 @@ import { getPathname, navigate, withBase } from "../../core/router.js";
 import { mountShell } from "../../ui/shell.js";
 import { alert, errorState, esc, icon, previewState, skeletonLine, spinner } from "../../ui/components.js";
 
-// Страница /vacancies/:id/letter — письмо, которое сервер составляет через
-// языковую модель (POST /vacancies/{id}/cover-letter). Письмо не сохраняется:
-// его можно поправить и скопировать.
 export async function renderCoverLetterPage(vacancyId, isCurrent) {
   const preview = previewState();
   const main = mountShell("feed", skeleton(vacancyId));
   if (preview === "loading") return;
 
-  // Заголовок — по возможности с названием вакансии; без него страница тоже работает.
   const vacancyPromise = getVacancy(vacancyId)
     .then((vacancy) => (vacancy?.id === vacancyId ? vacancy : null))
     .catch(() => null);
@@ -45,7 +41,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
           <span class="version-badge" data-badge></span>
         </div>
 
-        <p class="editor-hint">${icon("info")} Проверьте письмо перед отправкой: модель может ошибаться. Всё, что не про вас, — удалите.</p>
+        <p class="editor-hint">${icon("info")} Проверьте письмо перед отправкой: модель может ошибаться. Всё, что не про вас, - удалите.</p>
 
         <div data-banner></div>
 
@@ -69,7 +65,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
         </div>
         <ul class="letter-facts">
           <li>Письмо составляет языковая модель GLM-4.7-Flash (Z.AI) по вашему профилю и тексту вакансии.</li>
-          <li>Модели передаются желаемая должность, уровень, навыки, города и формат работы. Имя, почта и контакты — нет.</li>
+          <li>Модели передаются желаемая должность, уровень, навыки, города и формат работы. Имя, почта и контакты - нет.</li>
           <li>Письмо не сохраняется: скопируйте его, прежде чем уйти со страницы.</li>
         </ul>
       </aside>
@@ -88,7 +84,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
     textarea.value = next.cover_letter ?? "";
     badge.textContent = next.demo ? "Демо-черновик" : "Черновик";
     banner.innerHTML = next.offline
-      ? alert("warning", "Сервер недоступен — показан демо-черновик без языковой модели.")
+      ? alert("warning", "Сервер недоступен - показан демо-черновик без языковой модели.")
       : next.demo
         ? alert("info", "Демо-режим: черновик собран в браузере без языковой модели.")
         : "";
@@ -109,7 +105,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
     if (textarea.dataset.edited === "1" && !confirm("Составить письмо заново? Ваши правки пропадут.")) return;
     regenerate.disabled = true;
     copy.disabled = true;
-    regenerate.innerHTML = `${spinner()}<span>Составляем…</span>`;
+    regenerate.innerHTML = `${spinner()}<span>Составляем...</span>`;
     status.innerHTML = "";
     try {
       const next = await generateCoverLetter(vacancyId);
@@ -131,7 +127,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
     const ok = await copyText(textarea.value, textarea);
     status.innerHTML = ok
       ? alert("success", "Письмо скопировано")
-      : alert("error", "Не удалось скопировать — выделите текст и скопируйте вручную");
+      : alert("error", "Не удалось скопировать - выделите текст и скопируйте вручную");
   });
 
   show(result);
@@ -140,7 +136,7 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
 function errorMessage(error) {
   switch (error?.status) {
     case 404:
-      return "Вакансия не найдена — возможно, её уже сняли с публикации.";
+      return "Вакансия не найдена - возможно, её уже сняли с публикации.";
     case 429:
       return error.message || "Слишком много писем подряд, попробуйте позже.";
     case 503:
@@ -153,7 +149,6 @@ function errorMessage(error) {
   }
 }
 
-// Промт нужен, когда модель недоступна; при 404/401 он тоже не соберётся.
 function canUsePrompt(error) {
   return error?.status !== 404 && error?.status !== 401 && error?.status !== 400;
 }
@@ -162,16 +157,14 @@ function promptFallback() {
   return `<section class="card prompt-fallback" data-prompt-fallback>
     <div class="prompt-fallback__text">
       <h2 class="prompt-fallback__title">${icon("sparkles")} Составьте письмо в другой нейросети</h2>
-      <p>Скопируйте готовый промт — в нём правила, ваш профиль и вакансия — и вставьте его в ChatGPT, GigaChat, DeepSeek или любой другой чат.</p>
+      <p>Скопируйте готовый промт - в нём правила, ваш профиль и вакансия - и вставьте его в ChatGPT, GigaChat, DeepSeek или любой другой чат.</p>
     </div>
-    <button class="btn btn--primary btn--md" type="button" data-copy-prompt disabled>${spinner()}<span>Готовим промт…</span></button>
+    <button class="btn btn--primary btn--md" type="button" data-copy-prompt disabled>${spinner()}<span>Готовим промт...</span></button>
     <div class="prompt-fallback__status" data-prompt-status></div>
     <textarea class="textarea prompt-fallback__textarea" readonly hidden aria-label="Промт для нейросети" data-prompt-text></textarea>
   </section>`;
 }
 
-// Промт загружается сразу, чтобы копирование шло прямо по нажатию
-// (иначе браузер может не дать доступ к буферу обмена).
 async function bindPromptFallback(root, vacancyId) {
   const box = root.querySelector("[data-prompt-fallback]");
   if (!box) return;
@@ -192,8 +185,8 @@ async function bindPromptFallback(root, vacancyId) {
     const ok = await copyText(text.value, text);
     text.hidden = ok;
     status.innerHTML = ok
-      ? alert("success", "Промт скопирован — вставьте его в чат нейросети")
-      : alert("warning", "Не удалось скопировать автоматически — выделите текст ниже и скопируйте вручную");
+      ? alert("success", "Промт скопирован - вставьте его в чат нейросети")
+      : alert("warning", "Не удалось скопировать автоматически - выделите текст ниже и скопируйте вручную");
   });
 }
 
@@ -221,7 +214,7 @@ function skeleton(vacancyId) {
   return `${backLink(vacancyId)}
   <div class="editor">
     <section class="card editor-card">
-      <p class="editor-generating">${spinner()} Составляем письмо — обычно это занимает до минуты…</p>
+      <p class="editor-generating">${spinner()} Составляем письмо - обычно это занимает до минуты...</p>
       ${skeletonLine("40%", 24, "margin:18px 0 20px")}
       ${skeletonLine("100%", 220, "margin-bottom:18px")}
       ${skeletonLine("100%", 40)}

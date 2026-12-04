@@ -11,11 +11,7 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/api"
 )
 
-// ErrApplicationExists — отклик на эту вакансию у пользователя уже есть.
 var ErrApplicationExists = errors.New("store: application exists")
-
-// Позиции внутри колонки всегда плотные: 0, 1, 2, … — каждая запись
-// (создание, перенос, удаление) перенумеровывает затронутые колонки.
 
 const applicationCols = `id, vacancy, status, position, letter_id, created_at, updated_at`
 
@@ -25,7 +21,6 @@ func scanApplication(row pgx.Row) (api.Application, error) {
 	return a, err
 }
 
-// ListApplications — карточки доски пользователя; status == "" значит все колонки.
 func (s *Store) ListApplications(ctx context.Context, userID int64, status api.ApplicationStatus) ([]api.Application, error) {
 	rows, err := s.db.Query(ctx,
 		`SELECT `+applicationCols+` FROM applications
@@ -44,7 +39,6 @@ func (s *Store) ListApplications(ctx context.Context, userID int64, status api.A
 	return items, nil
 }
 
-// CreateApplication кладёт вакансию в «Черновик» первой карточкой.
 func (s *Store) CreateApplication(ctx context.Context, userID int64, vacancy api.Vacancy) (api.Application, error) {
 	var a api.Application
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) (err error) {
@@ -74,8 +68,6 @@ func (s *Store) CreateApplication(ctx context.Context, userID int64, vacancy api
 	return a, nil
 }
 
-// MoveApplication переносит отклик в колонку status на место position
-// (nil или больше числа карточек — в конец колонки).
 func (s *Store) MoveApplication(ctx context.Context, userID, id int64, status api.ApplicationStatus, position *int) (api.Application, error) {
 	var a api.Application
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
@@ -133,7 +125,6 @@ func (s *Store) MoveApplication(ctx context.Context, userID, id int64, status ap
 	return a, nil
 }
 
-// DeleteApplication убирает отклик с доски.
 func (s *Store) DeleteApplication(ctx context.Context, userID, id int64) error {
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if err := lockBoard(ctx, tx, userID); err != nil {
@@ -159,7 +150,6 @@ func (s *Store) DeleteApplication(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
-// DeleteApplicationsByStatus очищает колонку доски целиком.
 func (s *Store) DeleteApplicationsByStatus(ctx context.Context, userID int64, status api.ApplicationStatus) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM applications WHERE user_id = $1 AND status = $2`, userID, status)
 	if err != nil {
@@ -168,8 +158,6 @@ func (s *Store) DeleteApplicationsByStatus(ctx context.Context, userID int64, st
 	return nil
 }
 
-// lockBoard не даёт двум одновременным запросам одного пользователя
-// перемешать позиции (например, два быстрых перетаскивания подряд).
 func lockBoard(ctx context.Context, tx pgx.Tx, userID int64) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('applications'), $1::int)`, int32(userID))
 	return err

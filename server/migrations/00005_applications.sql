@@ -1,7 +1,4 @@
 -- +goose Up
--- Доска откликов: какая вакансия в какой колонке и на каком месте лежит у пользователя.
--- Таблицы вакансий пока нет (каталог в файле), поэтому vacancy_id без внешнего ключа,
--- а карточка вакансии хранится снимком на момент добавления.
 CREATE TABLE applications (
     id         bigserial PRIMARY KEY,
     user_id    bigint      NOT NULL REFERENCES users(id) ON DELETE CASCADE,

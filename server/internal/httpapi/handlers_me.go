@@ -58,7 +58,6 @@ const (
 	maxSkillLen  = 60
 )
 
-// normalizeSkillNames убирает пробелы, пустые строки и повторы без учёта регистра.
 func normalizeSkillNames(names []string) []string {
 	out := make([]string, 0, len(names))
 	seen := map[string]bool{}
@@ -89,14 +88,14 @@ func validatePatchMe(req *api.PatchMeRequest) string {
 		msg string
 	}{
 		{req.FullName != nil && *req.FullName == "", "Укажите имя"},
-		{req.TargetTitle != nil && utf8.RuneCountInString(*req.TargetTitle) > maxTitleLen, "Должность — не длиннее 100 символов"},
+		{req.TargetTitle != nil && utf8.RuneCountInString(*req.TargetTitle) > maxTitleLen, "Должность - не длиннее 100 символов"},
 		{req.TargetGrade != nil && !slices.Contains([]api.Grade{api.GradeJunior, api.GradeMiddle, api.GradeSenior}, *req.TargetGrade), "Уровень: junior, middle или senior"},
 		{req.Cities != nil && len(*req.Cities) > maxCities, "Можно указать не больше 10 городов"},
-		{req.Cities != nil && slices.ContainsFunc(*req.Cities, func(c string) bool { return utf8.RuneCountInString(c) > maxCityLen }), "Название города — не длиннее 100 символов"},
+		{req.Cities != nil && slices.ContainsFunc(*req.Cities, func(c string) bool { return utf8.RuneCountInString(c) > maxCityLen }), "Название города - не длиннее 100 символов"},
 		{invalidFormat, "Формат работы: office, remote или hybrid"},
-		{req.SalaryFrom != nil && (*req.SalaryFrom < 0 || *req.SalaryFrom > maxSalaryRub), "Зарплата — от 0 до 10 000 000"},
+		{req.SalaryFrom != nil && (*req.SalaryFrom < 0 || *req.SalaryFrom > maxSalaryRub), "Зарплата - от 0 до 10 000 000"},
 		{req.SkillNames != nil && len(*req.SkillNames) > maxSkills, "Можно отметить не больше 50 навыков"},
-		{req.SkillNames != nil && slices.ContainsFunc(*req.SkillNames, func(n string) bool { return utf8.RuneCountInString(n) > maxSkillLen }), "Название навыка — не длиннее 60 символов"},
+		{req.SkillNames != nil && slices.ContainsFunc(*req.SkillNames, func(n string) bool { return utf8.RuneCountInString(n) > maxSkillLen }), "Название навыка - не длиннее 60 символов"},
 		{req.Tone != nil && !slices.Contains([]api.Tone{api.Formal, api.Neutral, api.Friendly}, *req.Tone), "Тон: formal, neutral или friendly"},
 	}
 	for _, rule := range rules {

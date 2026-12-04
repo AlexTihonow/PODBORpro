@@ -24,7 +24,7 @@ export function mlInsights(vacancy) {
     </div>
 
     <div class="score-breakdown__tags">
-      ${tags.map((tag) => badge(`${tag.label} · ${scorePercent(tag.confidence)}`, "brand")).join("")}
+      ${tags.map((tag) => badge(`${tag.label} | ${scorePercent(tag.confidence)}`, "brand")).join("")}
     </div>
 
     <div class="score-parts">
@@ -39,7 +39,7 @@ function labelRow(item, label) {
   return `<div class="score-part">
     <div class="score-part__row">
       <span class="score-part__label">${esc(item.title)}: ${esc(item.format(label.value))}</span>
-      <span class="score-part__value">${percent}%${source ? ` · ${esc(source)}` : ""}</span>
+      <span class="score-part__value">${percent}%${source ? ` | ${esc(source)}` : ""}</span>
     </div>
     <div class="score-bar"><span class="score-bar__fill" style="width:${percent}%"></span></div>
   </div>`;

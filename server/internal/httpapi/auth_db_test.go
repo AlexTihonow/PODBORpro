@@ -23,7 +23,7 @@ func newDBServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
-		t.Skip("TEST_DATABASE_URL не задан — тест с базой пропущен")
+		t.Skip("TEST_DATABASE_URL не задан - тест с базой пропущен")
 	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, url)
@@ -82,13 +82,13 @@ func TestRegisterAndLogin(t *testing.T) {
 		}
 	}
 
-	t.Run("повторная почта → 409", func(t *testing.T) {
+	t.Run("повторная почта -> 409", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/register", "", ivan)
 		if resp.StatusCode != 409 || errorCode(t, body) != "email_taken" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
-	t.Run("почта в другом регистре → 409", func(t *testing.T) {
+	t.Run("почта в другом регистре -> 409", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/register", "",
 			`{"email": "IVAN@MAIL.RU", "password": "other-pass", "full_name": "Двойник"}`)
 		if resp.StatusCode != 409 || errorCode(t, body) != "email_taken" {
@@ -107,13 +107,13 @@ func TestRegisterAndLogin(t *testing.T) {
 		}
 	})
 
-	t.Run("вход с неверным паролем → 401", func(t *testing.T) {
+	t.Run("вход с неверным паролем -> 401", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "ivan@mail.ru", "password": "wrong-pass"}`)
 		if resp.StatusCode != 401 || errorCode(t, body) != "invalid_credentials" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
-	t.Run("вход с неизвестной почтой → 404 account_not_found", func(t *testing.T) {
+	t.Run("вход с неизвестной почтой -> 404 account_not_found", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "nobody@mail.ru", "password": "wrong-pass"}`)
 		if resp.StatusCode != 404 || errorCode(t, body) != "account_not_found" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
@@ -248,7 +248,6 @@ func TestProfileSkillNames(t *testing.T) {
 		t.Fatalf("навыки: %+v", me.Profile.Skills)
 	}
 
-	// Без skill_names навыки не трогаются.
 	resp, body = do(t, srv, "PATCH", "/api/v1/me", tok, `{"target_title": "Go-разработчик"}`)
 	if resp.StatusCode != 200 || !strings.Contains(string(body), `"name":"PostgreSQL"`) {
 		t.Fatalf("%d %s", resp.StatusCode, body)
@@ -265,7 +264,6 @@ func TestResumeSavedToDB(t *testing.T) {
 	data, err := os.ReadFile("../resume/testdata/resume.docx")
 	must(t, err)
 
-	// Без своего имени — имя берётся из резюме.
 	tok := register(t, srv, `{"email": "anna@mail.ru", "password": "s3cret-pass"}`)
 	if resp, body := uploadFile(t, srv, tok, "cv.docx", data); resp.StatusCode != 200 {
 		t.Fatalf("%d %s", resp.StatusCode, body)
@@ -277,7 +275,6 @@ func TestResumeSavedToDB(t *testing.T) {
 		t.Fatalf("после загрузки: %s", body)
 	}
 
-	// Своё имя резюме не перезаписывает.
 	tok = register(t, srv, `{"email": "own@mail.ru", "password": "s3cret-pass", "full_name": "Своё Имя"}`)
 	uploadFile(t, srv, tok, "cv.docx", data)
 	_, body = do(t, srv, "GET", "/api/v1/me", tok, "")

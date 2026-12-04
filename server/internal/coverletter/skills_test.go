@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// seqLLM отвечает по очереди заготовленными текстами.
 type seqLLM struct {
 	answers []string
 	calls   [][]Message
@@ -31,11 +30,11 @@ func TestUnsupportedClaims(t *testing.T) {
 	for letter, want := range map[string][]string{
 		"Я обладаю базовыми знаниями PostgreSQL и Docker.":         {"PostgreSQL", "Docker"},
 		"У меня есть опыт работы с Kafka.":                         {"Apache Kafka"},
-		"Я пишу на Go уже два года.":                               nil, // Go есть в профиле (Golang = Go)
+		"Я пишу на Go уже два года.":                               nil,
 		"Готов изучать Apache Kafka и Docker.":                     nil,
 		"Вижу, что вы используете PostgreSQL, и хочу его освоить.": nil,
 		"Мне интересна платформа компании.":                        nil,
-		"Опыт с Google Cloud у меня небольшой.":                    nil, // «Go» внутри «Google» не считается
+		"Опыт с Google Cloud у меня небольшой.":                    nil,
 	} {
 		got, _ := unsupportedClaims(letter, c, backend)
 		if !reflect.DeepEqual(got, want) {

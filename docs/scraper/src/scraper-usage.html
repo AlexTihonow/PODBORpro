@@ -37,10 +37,10 @@ td:first-child { white-space: nowrap; }
 </head>
 <body>
 
-<div class="kicker">PODBORpro · scraper/ · октябрь 2026</div>
+<div class="kicker">PODBORpro | scraper/ | октябрь 2026</div>
 <h1>Сборщик вакансий: как пользоваться</h1>
 <p class="lead">Отдельная программа на Go: находит вакансии на hh.ru и Хабр Карьере, разбирает страницы,
-размечает их правилами (<code>internal/rules</code>) и отправляет на сервер. Устройство и решения — в <code>docs/scraper/scraper-design.md</code>.</p>
+размечает их правилами (<code>internal/rules</code>) и отправляет на сервер. Устройство и решения - в <code>docs/scraper/scraper-design.md</code>.</p>
 
 <h2><span class="n">01</span>Четыре этапа</h2>
 <p>Каждый этап читает файл предыдущего и пишет свой, поэтому любой этап можно запустить отдельно
@@ -54,18 +54,18 @@ td:first-child { white-space: nowrap; }
 
 <h2><span class="n">02</span>Что нужно</h2>
 <ul>
-  <li><b>Go 1.26</b> — версия из <code>scraper/go.mod</code>. Зависимости скачаются сами при первом запуске.</li>
-  <li><b>Chrome</b> — только для флага <code>-browser</code> или источников с <code>render: browser</code>.</li>
-  <li><b>Адрес импорта на сервере</b> и токен — для этапа <code>push</code>.</li>
+  <li><b>Go 1.26</b> - версия из <code>scraper/go.mod</code>. Зависимости скачаются сами при первом запуске.</li>
+  <li><b>Chrome</b> - только для флага <code>-browser</code> или источников с <code>render: browser</code>.</li>
+  <li><b>Адрес импорта на сервере</b> и токен - для этапа <code>push</code>.</li>
 </ul>
 
 <h2><span class="n">03</span>Первый запуск</h2>
-<p>Все команды — из папки <code>scraper/</code>. Для проверки достаточно найти ссылки и скачать несколько страниц:</p>
+<p>Все команды - из папки <code>scraper/</code>. Для проверки достаточно найти ссылки и скачать несколько страниц:</p>
 <pre><code>cd scraper
 go run ./cmd/scraper links               # найти ссылки
 go run ./cmd/scraper fetch -limit 20     # скачать и разобрать 20 страниц</code></pre>
-<p>Результат — в <code>data/vacancies.json</code>. В терминал выводятся только числа: найдено, скачано, ошибок.
-Подробности ошибок — в <code>data/errors.json</code>.</p>
+<p>Результат - в <code>data/vacancies.json</code>. В терминал выводятся только числа: найдено, скачано, ошибок.
+Подробности ошибок - в <code>data/errors.json</code>.</p>
 
 <h3>Все этапы подряд</h3>
 <pre><code>export PODBOR_URL=https://podbor.example.com    # сервер
@@ -84,10 +84,10 @@ go run ./cmd/scraper all</code></pre>
 <table>
   <tr><th>Флаг</th><th>Для чего</th></tr>
   <tr><td><code>-limit 200</code></td><td>Не больше 200 скачанных страниц за запуск, общий счётчик на все сайты.</td></tr>
-  <tr><td><code>-retry-failed</code></td><td>Заново разобрать страницы из <code>data/html/failed/</code> — после исправления селекторов.</td></tr>
+  <tr><td><code>-retry-failed</code></td><td>Заново разобрать страницы из <code>data/html/failed/</code> - после исправления селекторов.</td></tr>
   <tr><td><code>-refetch -since 7d</code></td><td>Скачать заново вакансии, скачанные за последние 7 дней (подходит и <code>36h</code>).</td></tr>
   <tr><td><code>-profile bootstrap</code></td><td>Первый сбор: вся выдача, дополнительные запросы, сайты параллельно (раздел 07).</td></tr>
-  <tr><td><code>-browser</code></td><td>Открывать страницы в Chrome с окном; на проверке «не робот» ждать, пока вы её пройдёте.</td></tr>
+  <tr><td><code>-browser</code></td><td>Открывать страницы в Chrome с окном; на проверке "не робот" ждать, пока вы её пройдёте.</td></tr>
   <tr><td><code>-config</code>, <code>-data</code></td><td>Другой файл настроек (по умолчанию <code>sources.yaml</code>) и другая папка результатов (<code>data</code>).</td></tr>
 </table>
 
@@ -102,17 +102,17 @@ sources:
     queries:
       - url: "https://hh.ru/vacancies/go-razrabotchik"
   - code: habr
-    enabled: true            # false — источник отключён
+    enabled: true            # false - источник отключён
     queries:
       - url: "https://career.habr.com/vacancies?type=all&amp;sort=date&amp;q=backend"</code></pre>
 
-<div class="warn"><b>hh.ru: только адреса без «?».</b> robots.txt hh.ru запрещает ботам любые адреса с параметрами
+<div class="warn"><b>hh.ru: только адреса без "?".</b> robots.txt hh.ru запрещает ботам любые адреса с параметрами
 (<code>Disallow: *?*</code>). Обычная выдача <code>/search/vacancy?text=...</code> и листание <code>?page=1</code>
-недоступны, сборщик туда не ходит и пишет в <code>errors.json</code> «адрес запрещён в robots.txt».
-Для hh.ru указывайте тематические страницы вида <code>https://hh.ru/vacancies/&lt;тема&gt;</code> — на каждой
-50 свежих вакансий. Список тем — в картах сайта <code>https://hh.ru/sitemap/vacancies0.xml</code> … <code>vacancies14.xml</code>.</div>
+недоступны, сборщик туда не ходит и пишет в <code>errors.json</code> "адрес запрещён в robots.txt".
+Для hh.ru указывайте тематические страницы вида <code>https://hh.ru/vacancies/&lt;тема&gt;</code> - на каждой
+50 свежих вакансий. Список тем - в картах сайта <code>https://hh.ru/sitemap/vacancies0.xml</code> ... <code>vacancies14.xml</code>.</div>
 
-<p>Запросы к другим сайтам — ссылки на выдачу, отсортированную по дате: когда страница выдачи целиком
+<p>Запросы к другим сайтам - ссылки на выдачу, отсортированную по дате: когда страница выдачи целиком
 из уже известных ссылок, обход останавливается.</p>
 
 <h3>Переменные окружения</h3>
@@ -134,13 +134,13 @@ sources:
   <tr><td><code>html/failed/</code></td><td>Страницы, которые не разобрались: по ним видно, что поменялось в вёрстке. Живут 7 дней.</td></tr>
   <tr><td><code>browser_profile/</code></td><td>Профиль Chrome для <code>-browser</code>: cookies после пройденной проверки.</td></tr>
 </table>
-<div class="tip"><b>Можно прерывать.</b> <code>Ctrl+C</code>, закрытый ноутбук или упавшая программа — не проблема:
+<div class="tip"><b>Можно прерывать.</b> <code>Ctrl+C</code>, закрытый ноутбук или упавшая программа - не проблема:
 каждое изменение сразу записывается на диск. Повторный запуск той же командой продолжит с места остановки
 и не скачает уже скачанное.</div>
 
 <h2><span class="n">07</span>Первый сбор на своей машине</h2>
 <p>Основную массу вакансий собираем один раз на своём компьютере: это ночь работы, а у Actions лимит времени.
-С домашнего адреса сайты реже показывают проверку «не робот», а если покажут — вы рядом.</p>
+С домашнего адреса сайты реже показывают проверку "не робот", а если покажут - вы рядом.</p>
 <pre><code>cd scraper
 export PODBOR_URL=https://podbor.example.com
 export IMPORT_TOKEN=...
@@ -150,39 +150,40 @@ go run ./cmd/scraper all -profile bootstrap -browser</code></pre>
   <tr><td>Глубина выдачи</td><td>до <code>max_pages_per_query</code>, стоп на известных ссылках</td><td>вся выдача до конца</td></tr>
   <tr><td>Запросы</td><td><code>queries</code></td><td><code>queries</code> + <code>bootstrap_queries</code></td></tr>
   <tr><td>Сайты</td><td>по очереди</td><td>параллельно, по одному потоку на сайт</td></tr>
-  <tr><td>Проверка «не робот»</td><td>сбор сайта останавливается</td><td>с <code>-browser</code> — ждём, пока вы пройдёте её и нажмёте Enter</td></tr>
+  <tr><td>Проверка "не робот"</td><td>сбор сайта останавливается</td><td>с <code>-browser</code> - ждём, пока вы пройдёте её и нажмёте Enter</td></tr>
   <tr><td>Отправка</td><td>в конце</td><td>каждые 500 вакансий</td></tr>
 </table>
 <p><code>bootstrap_queries</code> для hh.ru берут из карты сайта все тематические страницы, в адресе которых есть
 слово из <code>match</code> (razrabotchik, developer, testirov...). Для Хабра запросы дробятся по уровню: <code>split_by: [qid]</code>.</p>
-<p><b>Скорость:</b> 700–1000 страниц в час на сайт; 10 000 вакансий с одного сайта — около ночи. Паузы не сокращаем.</p>
+<p><b>Скорость:</b> 700-1000 страниц в час на сайт; 10 000 вакансий с одного сайта - около ночи. Паузы не сокращаем.</p>
 
 <h2><span class="n">08</span>GitHub Actions</h2>
 <table>
   <tr><th>Файл</th><th>Когда</th><th>Что делает</th></tr>
   <tr><td><code>scraper.yml</code></td><td>push и PR в <code>scraper/</code></td><td>gofmt, go vet, тесты. Сети не нужно.</td></tr>
-  <tr><td><code>scrape-access-check.yml</code></td><td>вручную</td><td>Ссылки + 20 страниц; в лог — только числа и ошибки. Отвечает, пускает ли сайт раннер.</td></tr>
-  <tr><td><code>scrape.yml</code></td><td>раз в 6 часов и вручную</td><td><code>all -limit 500</code>; состояние <code>data/</code> хранится в кэше Actions.</td></tr>
+  <tr><td><code>scrape.yml</code></td><td>каждый час и вручную</td><td><code>all -limit 200 -max 1000</code>; состояние <code>data/</code> хранится в кэше Actions. Если каталог изменился - коммит <code>web/data/vacancies.json</code> в <code>main</code> и пересборка Pages.</td></tr>
 </table>
-<h3>Как включить сбор по расписанию</h3>
+<h3>Сбор по расписанию</h3>
+<p>Расписание включено, как только <code>scrape.yml</code> попал в <code>main</code>. Чтобы приостановить: Actions -> scrape -> "..." -> Disable workflow.</p>
 <ol>
-  <li>Запустить вручную <b>scrape-access-check</b> (Actions → Run workflow) и убедиться, что страницы скачиваются без блокировок.</li>
-  <li>Добавить секреты <code>PODBOR_URL</code> и <code>IMPORT_TOKEN</code> (Settings → Secrets and variables → Actions).</li>
-  <li>Добавить переменную репозитория <code>SCRAPE_ENABLED=true</code>. Без неё расписание не срабатывает, ручной запуск работает всегда.</li>
+  <li>Первый раз запустить вручную (Actions -> scrape -> Run workflow) с маленьким <code>limit</code> и посмотреть шаг "Сбор": пускают ли сайты раннер.</li>
+  <li>Для отправки на сервер - переменная <code>PODBOR_URL</code> и секрет <code>IMPORT_TOKEN</code> (Settings -> Secrets and variables -> Actions). Без них отправка пропускается, каталог для Pages всё равно обновляется.</li>
 </ol>
-<p>Запуск красный, только если не собрался ни один сайт или упала отправка. Один заблокированный сайт —
+<p>Каталог не публикуется, если в нём стало меньше вакансий, чем в <code>main</code> (обычно это пустой кэш после первого запуска
+или долгого перерыва): состояние накопится за следующие запуски. Опубликовать сразу - ручной запуск с <code>force</code>.</p>
+<p>Запуск красный, только если не собрался ни один сайт или упала отправка. Один заблокированный сайт -
 запуск зелёный, сайт помечается <code>partial</code> или <code>failed</code> в итоге сбора.</p>
 
 <h2><span class="n">09</span>Если что-то пошло не так</h2>
 <table>
   <tr><th>Что видно</th><th>Что это значит и что делать</th></tr>
-  <tr><td>«сбор сайта остановлен» reason=blocked</td><td>403 или проверка «не робот». Остальные сайты продолжают. Подождать; на своей машине — запустить с <code>-browser</code>. После 3 блокировок подряд сайт пропускается сутки.</td></tr>
+  <tr><td>"сбор сайта остановлен" reason=blocked</td><td>403 или проверка "не робот". Остальные сайты продолжают. Подождать; на своей машине - запустить с <code>-browser</code>. После 3 блокировок подряд сайт пропускается сутки.</td></tr>
   <tr><td>reason=rate_limited</td><td>Сайт ответил 429/503. Сборщик подождал <code>Retry-After</code> (или 10 минут) и остановил сайт. Следующий запуск продолжит.</td></tr>
-  <tr><td>«адрес запрещён в robots.txt»</td><td>Запрос из <code>sources.yaml</code> нарушает правила сайта. Заменить на разрешённый адрес (для hh.ru — без «?»).</td></tr>
+  <tr><td>"адрес запрещён в robots.txt"</td><td>Запрос из <code>sources.yaml</code> нарушает правила сайта. Заменить на разрешённый адрес (для hh.ru - без "?").</td></tr>
   <tr><td>растёт <code>failed</code>, файлы в <code>html/failed/</code></td><td>Сайт поменял вёрстку. Открыть страницу из <code>failed/</code>, поправить разбор в <code>internal/sources/&lt;код&gt;/</code>, затем <code>fetch -retry-failed</code>.</td></tr>
-  <tr><td>«разметка не удалась, вакансии уйдут без тегов»</td><td>Не удалось сохранить разметку (например, прерван запуск или нет места на диске). Вакансии отправлены без тегов; теги появятся при следующем запуске.</td></tr>
-  <tr><td>«не заданы PODBOR_URL и IMPORT_TOKEN»</td><td>Задать переменные окружения или секреты Actions.</td></tr>
-  <tr><td>«не собрался ни один сайт», код выхода 1</td><td>Все сайты заблокированы или пропущены. Посмотреть <code>data/sites.json</code> и <code>data/errors.json</code>.</td></tr>
+  <tr><td>"разметка не удалась, вакансии уйдут без тегов"</td><td>Не удалось сохранить разметку (например, прерван запуск или нет места на диске). Вакансии отправлены без тегов; теги появятся при следующем запуске.</td></tr>
+  <tr><td>"не заданы PODBOR_URL и IMPORT_TOKEN"</td><td>Задать переменные окружения или секреты Actions.</td></tr>
+  <tr><td>"не собрался ни один сайт", код выхода 1</td><td>Все сайты заблокированы или пропущены. Посмотреть <code>data/sites.json</code> и <code>data/errors.json</code>.</td></tr>
 </table>
 
 <h2><span class="n">10</span>Как добавить сайт</h2>
@@ -196,11 +197,11 @@ go run ./cmd/scraper all -profile bootstrap -browser</code></pre>
 
 <h2><span class="n">11</span>Правила вежливости</h2>
 <ul>
-  <li>Не больше одного запроса одновременно на сайт, пауза 3–6 секунд.</li>
-  <li><code>robots.txt</code> читается при старте; запрещённые адреса не запрашиваются. Если robots.txt не отвечает (5xx) — к сайту не ходим.</li>
+  <li>Не больше одного запроса одновременно на сайт, пауза 3-6 секунд.</li>
+  <li><code>robots.txt</code> читается при старте; запрещённые адреса не запрашиваются. Если robots.txt не отвечает (5xx) - к сайту не ходим.</li>
   <li>Свой User-Agent с адресом проекта, без маскировки под браузер.</li>
-  <li>Проверку «не робот» сборщик не обходит: в Actions сбор сайта останавливается, на своей машине её проходит человек.</li>
-  <li>В логах Actions — только числа: логи публичного репозитория видны всем.</li>
+  <li>Проверку "не робот" сборщик не обходит: в Actions сбор сайта останавливается, на своей машине её проходит человек.</li>
+  <li>В логах Actions - только числа: логи публичного репозитория видны всем.</li>
 </ul>
 
 </body>

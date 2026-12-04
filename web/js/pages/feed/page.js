@@ -1,6 +1,7 @@
 import { createApplication, getFeed } from "../../api/index.js";
 import { getPathname, navigate, withBase } from "../../core/router.js";
 import { mountShell } from "../../ui/shell.js";
+import { mountUpdateNote } from "../../ui/updates.js";
 import {
   alert,
   chip,
@@ -21,7 +22,6 @@ import {
   workFormatLabel,
 } from "../../ui/components.js";
 
-// Сколько вакансий показывать на одной странице ленты.
 const PER_PAGE = 30;
 
 export async function renderFeedPage(isCurrent) {
@@ -82,7 +82,8 @@ export async function renderFeedPage(isCurrent) {
 
   main.innerHTML = `
     ${hero(feed)}
-    ${simplified ? alert("warning", "Подбор упрощён: сервис подбора временно недоступен, поэтому вакансии подобраны только по навыкам и фильтрам — без смысловой близости.") : ""}
+    <div class="update-slot" data-update-slot></div>
+    ${simplified ? alert("warning", "Подбор упрощён: сервис подбора временно недоступен, поэтому вакансии подобраны только по навыкам и фильтрам - без смысловой близости.") : ""}
     <div class="feed-grid">
       ${pageItems.map((item, index) => vacancyCard(item, index)).join("")}
     </div>
@@ -90,6 +91,15 @@ export async function renderFeedPage(isCurrent) {
   `;
   bindDraftTracking(main, pageItems);
   bindPagination(main);
+  void mountUpdateNote(main.querySelector("[data-update-slot]"), isCurrent).then((fresh) => markFresh(main, fresh));
+}
+
+function markFresh(main, fresh) {
+  if (fresh.size === 0) return;
+  for (const card of main.querySelectorAll("[data-vacancy-id]")) {
+    if (!fresh.has(Number(card.dataset.vacancyId))) continue;
+    card.querySelector(".vacancy-card__heading")?.insertAdjacentHTML("afterbegin", '<span class="badge badge--brand vacancy-card__new">Новая</span>');
+  }
 }
 
 function currentPage() {
@@ -105,7 +115,6 @@ function pageHref(page) {
   return `${getPathname()}${query ? `?${query}` : ""}`;
 }
 
-// Номера страниц: первая, последняя и соседи текущей, пропуски — «…».
 function pageNumbers(page, pages) {
   const wanted = new Set([1, pages, page - 1, page, page + 1]);
   const list = [...wanted].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
@@ -133,7 +142,7 @@ function pagination(page, pages) {
       : `<span class="pagination__item pagination__item--nav is-disabled" aria-disabled="true"><span>Вперёд</span>${icon("arrow")}</span>`;
   const numbers = pageNumbers(page, pages)
     .map((n) => {
-      if (n === null) return `<span class="pagination__gap">…</span>`;
+      if (n === null) return `<span class="pagination__gap">...</span>`;
       if (n === page) return `<span class="pagination__item is-current" aria-current="page">${n}</span>`;
       return `${link(n, `Страница ${n}`)}${n}</a>`;
     })
@@ -154,9 +163,6 @@ function bindPagination(main) {
   });
 }
 
-// Клик по вакансии в ленте кладёт её в «Черновик» на доске откликов (сервер
-// хранит доску в базе). Если отклик уже есть, сервер отвечает 409 — это не ошибка:
-// карточка остаётся в той колонке, куда её положил пользователь.
 function bindDraftTracking(main, items) {
   const ids = new Set(items.map((item) => String(item.vacancy.id)));
   const added = new Set();
@@ -180,7 +186,6 @@ function hero(feed) {
   const items = feed?.items ?? [];
   const best = items.reduce((max, item) => Math.max(max, item.score ?? 0), 0);
   const strong = items.filter((item) => item.score >= 0.7).length;
-  // feed.total counts every matching vacancy; items holds only the best of them.
   const total = Math.max(feed?.total ?? 0, items.length);
   const shownNote =
     total > items.length
@@ -198,15 +203,15 @@ function hero(feed) {
     <div class="page-hero__aside">
       <div class="hero-stats">
         <div class="hero-stat">
-          <strong>${feed ? total : "—"}</strong>
+          <strong>${feed ? total : "-"}</strong>
           <span>подходящих вакансий</span>
         </div>
         <div class="hero-stat">
-          <strong>${feed ? strong : "—"}</strong>
+          <strong>${feed ? strong : "-"}</strong>
           <span>сильных совпадений</span>
         </div>
         <div class="hero-stat">
-          <strong>${feed ? scorePercent(best) : "—"}</strong>
+          <strong>${feed ? scorePercent(best) : "-"}</strong>
           <span>лучший матч</span>
         </div>
       </div>
@@ -218,7 +223,7 @@ function vacancyCard(item, index) {
   const { vacancy, score, explanation } = item;
   const tone = scoreTone(score);
 
-  return `<article class="card vacancy-card" style="--i:${index}">
+  return `<article class="card vacancy-card" style="--i:${index}" data-vacancy-id="${vacancy.id}">
     <div class="vacancy-card__top">
       <div class="company-logo ${companyTone(vacancy.company)}">${esc(initial(vacancy.company))}</div>
       <div class="vacancy-card__heading">

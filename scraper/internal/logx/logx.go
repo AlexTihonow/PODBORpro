@@ -1,13 +1,3 @@
-// Package logx настраивает slog для скрепера.
-//
-// Уровень и формат берутся из окружения:
-//
-//	LOG_LEVEL  debug | info | warn | error (по умолчанию info)
-//	LOG_FORMAT text | json (по умолчанию text)
-//
-// В GitHub Actions (GITHUB_ACTIONS=true) логи пишутся в stdout, предупреждения
-// и ошибки дополнительно выводятся командами ::warning:: и ::error::, чтобы
-// попасть в аннотации запуска, а этапы сворачиваются в группы ::group::.
 package logx
 
 import (
@@ -20,7 +10,6 @@ import (
 	"sync"
 )
 
-// Options описывает, куда и как писать логи. Пустые поля берутся из окружения.
 type Options struct {
 	Level   string
 	Format  string
@@ -28,7 +17,6 @@ type Options struct {
 	Out     io.Writer
 }
 
-// FromEnv собирает Options из переменных окружения.
 func FromEnv() Options {
 	o := Options{
 		Level:   os.Getenv("LOG_LEVEL"),
@@ -42,7 +30,6 @@ func FromEnv() Options {
 	return o
 }
 
-// New создаёт логгер.
 func New(o Options) *slog.Logger {
 	if o.Out == nil {
 		o.Out = os.Stderr
@@ -62,7 +49,6 @@ func New(o Options) *slog.Logger {
 	return slog.New(h)
 }
 
-// ParseLevel переводит строку в уровень; неизвестные значения дают info.
 func ParseLevel(s string) slog.Level {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "debug":
@@ -75,11 +61,8 @@ func ParseLevel(s string) slog.Level {
 	return slog.LevelInfo
 }
 
-// active — вывод GitHub Actions; nil вне Actions.
 var active *lockedWriter
 
-// Group открывает сворачиваемую группу в логе GitHub Actions и возвращает
-// функцию, которая её закрывает. Вне Actions ничего не делает.
 func Group(title string) func() {
 	w := active
 	if w == nil {
@@ -106,7 +89,6 @@ func (l *lockedWriter) printf(format string, args ...any) {
 	fmt.Fprintf(l.w, format, args...)
 }
 
-// actionsHandler пишет обычную строку лога и, для warn и error, аннотацию.
 type actionsHandler struct {
 	slog.Handler
 	w     *lockedWriter
@@ -155,7 +137,6 @@ func (h *actionsHandler) WithGroup(name string) slog.Handler {
 	return &actionsHandler{Handler: h.Handler.WithGroup(name), w: h.w, attrs: h.attrs}
 }
 
-// escapeData экранирует текст команды GitHub Actions.
 func escapeData(s string) string {
 	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(s)
 }

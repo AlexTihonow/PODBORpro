@@ -43,7 +43,7 @@ async function route() {
   }
 
   if (path === "/login") {
-    document.title = "Вход — ПОДБОРпро";
+    document.title = "Вход - ПОДБОРпро";
     if (hasSession()) {
       navigate("/feed");
       return;
@@ -53,7 +53,7 @@ async function route() {
   }
 
   if (path === "/register") {
-    document.title = "Регистрация — ПОДБОРпро";
+    document.title = "Регистрация - ПОДБОРпро";
     if (hasSession()) {
       navigate("/feed");
       return;
@@ -63,7 +63,7 @@ async function route() {
   }
 
   if (path === "/dev/components") {
-    document.title = "Компоненты — ПОДБОРпро";
+    document.title = "Компоненты - ПОДБОРпро";
     renderDevPage();
     return;
   }
@@ -75,50 +75,48 @@ async function route() {
     }
 
     if (segments[0] === "feed") {
-      document.title = "Лента — ПОДБОРпро";
+      document.title = "Лента - ПОДБОРпро";
       void renderFeedPage(isCurrent);
       return;
     }
 
     if (segments[0] === "vacancies" && segments[1] && segments[2] === "letter") {
-      document.title = "Письмо к вакансии — ПОДБОРпро";
+      document.title = "Письмо к вакансии - ПОДБОРпро";
       void renderCoverLetterPage(Number(segments[1]), isCurrent);
       return;
     }
 
     if (segments[0] === "vacancies" && segments[1]) {
-      document.title = "Вакансия — ПОДБОРпро";
+      document.title = "Вакансия - ПОДБОРпро";
       void renderVacancyPage(Number(segments[1]), isCurrent);
       return;
     }
 
     if (segments[0] === "onboarding") {
-      document.title = "Настройка — ПОДБОРпро";
+      document.title = "Настройка - ПОДБОРпро";
       renderOnboardingPage();
       return;
     }
 
     if (segments[0] === "letters" && segments[1]) {
-      document.title = "Письмо — ПОДБОРпро";
+      document.title = "Письмо - ПОДБОРпро";
       void renderLetterPage(Number(segments[1]), isCurrent);
       return;
     }
 
     if (segments[0] === "applications") {
-      document.title = "Отклики — ПОДБОРпро";
+      document.title = "Отклики - ПОДБОРпро";
       void renderApplicationsPage(isCurrent);
       return;
     }
   }
 
-  document.title = "Не найдено — ПОДБОРпро";
+  document.title = "Не найдено - ПОДБОРпро";
   renderNotFoundPage();
 }
 
 subscribe(route);
 
-// Never let the browser replace the SPA with a dropped file (e.g. its PDF viewer).
-// Pages that accept files (onboarding) handle the drop themselves.
 for (const type of ["dragover", "drop"]) {
   window.addEventListener(type, (event) => {
     if (event.dataTransfer?.types && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) {
@@ -134,8 +132,6 @@ onAccessTokenCleared(() => {
   }
 });
 
-// Профиль берём из базы при каждом запуске: localStorage — только кэш.
-// Направления (tags) сервер пока не хранит, их оставляем из кэша.
 async function refreshMe() {
   try {
     const me = await getMe();

@@ -1,4 +1,3 @@
-// Package tag размечает собранные вакансии правилами (internal/rules).
 package tag
 
 import (
@@ -16,7 +15,6 @@ import (
 )
 
 const (
-	// ChunkSize — сколько вакансий размечается между сохранениями хранилища.
 	ChunkSize = 100
 	MaxText   = 2400
 )
@@ -26,8 +24,6 @@ type Stats struct {
 	Tagged  int
 }
 
-// pending: вакансия ещё не размечена, её текст изменился или её разметили не
-// текущей версией правил (например, старой моделью).
 func pending(v sources.Vacancy) bool {
 	return v.NeedsTagging() || *v.TaggedWith != rules.Version
 }
@@ -70,8 +66,6 @@ func Run(ctx context.Context, st *data.Store, log *slog.Logger) (Stats, error) {
 	return s, nil
 }
 
-// classifyAll размечает вакансии параллельно на всех ядрах; порядок ответов
-// совпадает с порядком вакансий.
 func classifyAll(vs []sources.Vacancy) []rules.Result {
 	out := make([]rules.Result, len(vs))
 	next := make(chan int)
@@ -93,7 +87,6 @@ func classifyAll(vs []sources.Vacancy) []rules.Result {
 	return out
 }
 
-// Input — то, что правила видят в вакансии.
 func Input(v sources.Vacancy) rules.Item {
 	return rules.Item{
 		Title:         v.Title,

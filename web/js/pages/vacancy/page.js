@@ -98,7 +98,6 @@ export async function renderVacancyPage(id, isCurrent) {
 
 function bindLetterButton(main, vacancyId) {
   const button = main.querySelector("[data-letter]");
-  // Письмо составляет сервер через языковую модель: POST /vacancies/{id}/cover-letter.
   button?.addEventListener("click", () => navigate(`/vacancies/${vacancyId}/letter`));
 }
 

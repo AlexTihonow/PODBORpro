@@ -65,13 +65,13 @@ func TestTagRedoesOtherVersions(t *testing.T) {
 func TestText(t *testing.T) {
 	v := sources.Vacancy{
 		Title:      "Junior+ Golang разработчик",
-		Experience: "1–3 года",
+		Experience: "1\u20133 года",
 		SkillsRaw:  []string{"Go", "PostgreSQL"},
 		Description: "Ищем разработчика в команду платёжного шлюза.\nТребования:\n- Go от года\n- SQL\n" +
 			"Условия:\n- ДМС и печеньки\n" + strings.Repeat("хвост ", 1000),
 	}
 	got := Text(v)
-	if !strings.HasPrefix(got, "Опыт: 1–3 года. Требования: Go от года SQL Навыки: Go, PostgreSQL. Ищем") {
+	if !strings.HasPrefix(got, "Опыт: 1\u20133 года. Требования: Go от года SQL Навыки: Go, PostgreSQL. Ищем") {
 		t.Errorf("порядок частей: %.200s", got)
 	}
 	if n := len([]rune(got)); n > MaxText {

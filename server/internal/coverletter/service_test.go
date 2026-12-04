@@ -84,7 +84,7 @@ func TestPromptIsBounded(t *testing.T) {
 func TestPromptForEmptyProfile(t *testing.T) {
 	_, v := sampleInput()
 	p := BuildUserPrompt(Candidate{}, v)
-	for _, want := range []string{"Навыки: не указаны", "Нет у кандидата (не приписывать): Go, Kubernetes", "Есть у кандидата и нужно в вакансии: —"} {
+	for _, want := range []string{"Навыки: не указаны", "Нет у кандидата (не приписывать): Go, Kubernetes", "Есть у кандидата и нужно в вакансии: -"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("нет %q:\n%s", want, p)
 		}
@@ -160,13 +160,13 @@ func TestLimiter(t *testing.T) {
 		r2(false)
 	}
 	rel(false)
-	rel(false) // повторный вызов безопасен
+	rel(false)
 
 	rel, ok, _ = l.Acquire(1)
 	if !ok {
 		t.Fatal("вторая генерация в пределах лимита запрещена")
 	}
-	rel(true) // отказ провайдера — попытка возвращается
+	rel(true)
 	rel, ok, _ = l.Acquire(1)
 	if !ok {
 		t.Fatal("возвращённая попытка не вернулась в лимит")

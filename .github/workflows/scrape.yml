@@ -1,0 +1,105 @@
+name: scrape
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Не больше стольких новых страниц за запуск"
+        default: "200"
+      force:
+        description: "Опубликовать, даже если вакансий в каталоге стало меньше"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+env:
+  CATALOG: web/data/vacancies.json
+  UPDATES: web/data/updates.json
+  CATALOG_MAX: 1000
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: scraper/go.mod
+          cache-dependency-path: scraper/go.sum
+
+      - name: Состояние прошлого запуска
+        uses: actions/cache/restore@v4
+        with:
+          path: scraper/data
+          key: scraper-data-${{ github.run_id }}
+          restore-keys: scraper-data-
+
+      - name: Сбор
+        id: scrape
+        continue-on-error: true
+        working-directory: scraper
+        env:
+          LIMIT: ${{ inputs.limit || '200' }}
+          LOG_LEVEL: info
+          PODBOR_URL: ${{ vars.PODBOR_URL }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+        run: go run ./cmd/scraper all -limit "$LIMIT" -max "$CATALOG_MAX" -label-out "" -out "../$CATALOG"
+
+      - name: Сохранить состояние
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: scraper/data
+          key: scraper-data-${{ github.run_id }}
+
+      - name: Опубликовать каталог
+        if: always()
+        env:
+          FORCE: ${{ inputs.force || false }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$CATALOG" ]; then echo "каталога нет"; exit 0; fi
+          old=$(git show "HEAD:$CATALOG" | jq -S 'del(.generated_at)' | sha256sum)
+          new=$(jq -S 'del(.generated_at)' "$CATALOG" | sha256sum)
+          if [ "$old" = "$new" ]; then
+            echo "Новых вакансий нет, публиковать нечего."
+            exit 0
+          fi
+          before=$(git show "HEAD:$CATALOG" | jq '.items | length')
+          after=$(jq '.items | length' "$CATALOG")
+          if [ "$after" -lt "$before" ] && [ "$FORCE" != "true" ]; then
+            echo "::warning::Вакансий стало меньше ($before -> $after) - скорее всего, пустой кэш. Не публикую; запустите вручную с force, если так и задумано."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CATALOG"
+          [ -f "$UPDATES" ] && git add "$UPDATES"
+          added=$(jq -r --arg at "$(jq -r .generated_at "$CATALOG")" \
+            '[.items[] | select(.at == $at)][0].added // 0' "$UPDATES" 2>/dev/null || echo 0)
+          git commit -m "data: +$added вакансий, всего $after [skip ci]"
+          for attempt in 1 2 3; do
+            git push && break
+            [ "$attempt" = 3 ] && exit 1
+            git pull --rebase
+          done
+          gh workflow run pages.yml --ref "${GITHUB_REF_NAME}"
+          echo "Опубликовано: +$added, всего $after вакансий."
+
+      - name: Итог
+        if: steps.scrape.outcome == 'failure'
+        run: |
+          echo "::error::Сбор завершился с ошибкой - подробности в шаге 'Сбор'. Уже собранное сохранено в кэше."
+          exit 1

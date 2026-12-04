@@ -18,7 +18,7 @@ import (
 )
 
 var (
-	ErrBlocked     = errors.New("сайт заблокировал запрос (403 или проверка «не робот»)")
+	ErrBlocked     = errors.New("сайт заблокировал запрос (403 или проверка 'не робот')")
 	ErrRateLimited = errors.New("сайт просит снизить частоту запросов (429/503)")
 	ErrDisallowed  = errors.New("адрес запрещён в robots.txt")
 )
@@ -42,9 +42,7 @@ type Options struct {
 	RetryAfter time.Duration
 	Retries    int
 	Render     Renderer
-	// Fallback вызывается, когда сайт заблокировал обычный HTTP-запрос
-	// (403 или проверка «не робот»). Он возвращает браузер с окном, в котором
-	// можно пройти проверку; дальше все запросы сайта идут через него.
+
 	Fallback func() (Renderer, error)
 	HTTP     *http.Client
 	Sleep    func(ctx context.Context, d time.Duration) error
@@ -193,14 +191,13 @@ func (c *Client) Get(ctx context.Context, rawURL string) (Response, error) {
 	return resp, err
 }
 
-// switchToBrowser переводит клиент с HTTP на браузер из Options.Fallback.
 func (c *Client) switchToBrowser() bool {
 	if c.opt.Render != nil || c.opt.Fallback == nil {
 		return false
 	}
 	r, err := c.opt.Fallback()
 	if err != nil {
-		c.opt.Log.Warn("браузер для проверки «не робот» не открылся", "err", err)
+		c.opt.Log.Warn("браузер для проверки 'не робот' не открылся", "err", err)
 		return false
 	}
 	c.opt.Log.Warn("сайт заблокировал запрос, дальше открываю страницы в браузере")
@@ -252,7 +249,7 @@ func (c *Client) get(ctx context.Context, rawURL string) (Response, error) {
 			lastErr = fmt.Errorf("ответ %d", resp.Status)
 			continue
 		case isCaptchaPage(resp):
-			log.Warn("проверка «не робот»", "url", rawURL)
+			log.Warn("проверка 'не робот'", "url", rawURL)
 			return Response{}, ErrBlocked
 		}
 		return resp, nil
@@ -313,8 +310,6 @@ func IsCaptcha(body []byte) bool {
 		bytes.Contains(t, []byte("капча"))
 }
 
-// isCaptchaPage узнаёт проверку по заголовку или по адресу, на который
-// перенаправил сайт (hh.ru уводит на /account/captcha).
 func isCaptchaPage(r Response) bool {
 	if IsCaptcha(r.Body) {
 		return true

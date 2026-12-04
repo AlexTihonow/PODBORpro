@@ -52,6 +52,7 @@ type flags struct {
 	refetch     bool
 	since       string
 	exportPath  string
+	exportMax   int
 	labelPath   string
 }
 
@@ -84,15 +85,16 @@ func newFlagSet(f *flags) *flag.FlagSet {
 	fs := flag.NewFlagSet("scraper", flag.ContinueOnError)
 	fs.StringVar(&f.config, "config", "sources.yaml", "файл настроек")
 	fs.StringVar(&f.dataDir, "data", "data", "папка с результатами этапов")
-	fs.StringVar(&f.profile, "profile", "normal", "normal — обычный запуск; bootstrap — первый сбор: вся выдача, bootstrap_queries, сайты параллельно")
-	fs.BoolVar(&f.browser, "browser", false, "открывать страницы в Chrome с окном; при проверке «не робот» ждать, пока вы её пройдёте")
-	fs.StringVar(&f.engine, "engine", "auto", "-browser: auto — Chrome, а если его нет, Safari (macOS); chrome; safari — обычный Safari через AppleScript")
-	fs.IntVar(&f.limit, "limit", 0, "fetch: не больше стольких страниц за запуск (0 — без ограничения)")
+	fs.StringVar(&f.profile, "profile", "normal", "normal - обычный запуск; bootstrap - первый сбор: вся выдача, bootstrap_queries, сайты параллельно")
+	fs.BoolVar(&f.browser, "browser", false, "открывать страницы в Chrome с окном; при проверке 'не робот' ждать, пока вы её пройдёте")
+	fs.StringVar(&f.engine, "engine", "auto", "-browser: auto - Chrome, а если его нет, Safari (macOS); chrome; safari - обычный Safari через AppleScript")
+	fs.IntVar(&f.limit, "limit", 0, "fetch: не больше стольких страниц за запуск (0 - без ограничения)")
 	fs.BoolVar(&f.retryFailed, "retry-failed", false, "fetch: заново разобрать страницы из data/html/failed/")
 	fs.BoolVar(&f.refetch, "refetch", false, "fetch: скачать заново вакансии, скачанные за -since")
 	fs.StringVar(&f.since, "since", "7d", "fetch -refetch: за какой срок (7d, 36h)")
-	fs.StringVar(&f.labelPath, "label-out", "data/to-label.jsonl", "файл для ручной разметки (JSONL); fetch и all обновляют его после каждой вакансии, пустая строка — не вести")
+	fs.StringVar(&f.labelPath, "label-out", "data/to-label.jsonl", "файл для ручной разметки (JSONL); fetch и all обновляют его после каждой вакансии, пустая строка - не вести")
 	fs.StringVar(&f.exportPath, "out", "../web/data/vacancies.json", "export: куда записать каталог для демо")
+	fs.IntVar(&f.exportMax, "max", 0, "export: не больше стольких самых свежих вакансий в каталоге (0 - все)")
 	return fs
 }
 
@@ -187,7 +189,7 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 		return err
 	case "export":
 		defer logx.Group("export")()
-		return export.Run(st, f.exportPath, log)
+		return export.Run(st, f.exportPath, f.exportMax, log)
 	case "labelset":
 		return labelset.Run(st, f.labelPath, log)
 	}
@@ -202,7 +204,7 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 	endPush()
 	collectErr := a.collected(ctx)
 	endExport := logx.Group("export")
-	exportErr := export.Run(st, f.exportPath, log)
+	exportErr := export.Run(st, f.exportPath, f.exportMax, log)
 	endExport()
 	return errors.Join(collectErr, pushErr, exportErr)
 }
@@ -249,8 +251,6 @@ func (a *app) openSites() error {
 	return nil
 }
 
-// watchLabelset держит файл для разметки в актуальном состоянии: пишет его
-// сразу и переписывает после каждой новой или изменённой вакансии.
 func (a *app) watchLabelset() {
 	var mu sync.Mutex
 	var lastErr string
@@ -273,15 +273,11 @@ func (a *app) watchLabelset() {
 	a.st.OnVacancies = update
 }
 
-// interactive сообщает, запущен ли сборщик из терминала: только тогда есть
-// кому пройти проверку «не робот» в окне браузера.
 func interactive() bool {
 	fi, err := os.Stdin.Stat()
 	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
-// windowRenderer открывает браузер с окном, когда сайт заблокировал HTTP-запрос,
-// чтобы проверку «не робот» можно было пройти руками.
 func (a *app) windowRenderer() (httpx.Renderer, error) {
 	a.browserMu.Lock()
 	defer a.browserMu.Unlock()
@@ -302,8 +298,6 @@ func (a *app) windowRenderer() (httpx.Renderer, error) {
 	return a.browser.Tab(), nil
 }
 
-// openBrowser запускает движок из -engine. В режиме auto сначала пробует Chrome,
-// а на macOS без Chrome переходит на Safari.
 func (a *app) openBrowser(window bool) error {
 	if a.f.engine == "safari" {
 		sf, err := httpx.NewSafari(nil)

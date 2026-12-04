@@ -6,12 +6,6 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 5173);
-// Связь с базой идёт через Go-сервер: dev-сервер проксирует /api на него, и
-// регистрация, вход и профиль сохраняются в PostgreSQL.
-//   API_URL=http://host:port — свой адрес Go-сервера (всегда проксировать);
-//   без API_URL — http://localhost:8080, если он отвечает на /api/v1/health,
-//   иначе демо-режим (заглушки в браузере);
-//   DEMO=1 — всегда демо-режим (так запускают e2e-тесты).
 const forceDemo = ["1", "true", "yes"].includes(String(process.env.DEMO ?? "").toLowerCase());
 const explicitApi = Boolean(process.env.API_URL);
 const apiUrl = forceDemo ? null : new URL(process.env.API_URL || "http://localhost:8080");
@@ -23,7 +17,7 @@ function checkApi() {
     .then((res) => res.ok)
     .catch(() => false)
     .then((live) => {
-      if (live !== apiLive) console.log(live ? `API → ${apiUrl.origin} (база подключена)` : "API недоступен — демо-режим");
+      if (live !== apiLive) console.log(live ? `API -> ${apiUrl.origin} (база подключена)` : "API недоступен - демо-режим");
       apiLive = live;
       return live;
     });
@@ -110,6 +104,6 @@ const server = createServer((request, response) => {
 
 server.listen(port, async () => {
   await checkApi();
-  const mode = apiLive ? `API → ${apiUrl.origin}, база подключена` : forceDemo ? "демо-режим (DEMO=1)" : `демо-режим: ${apiUrl.origin} не отвечает`;
+  const mode = apiLive ? `API -> ${apiUrl.origin}, база подключена` : forceDemo ? "демо-режим (DEMO=1)" : `демо-режим: ${apiUrl.origin} не отвечает`;
   console.log(`ПОДБОРпро: http://localhost:${port} (${mode})`);
 });

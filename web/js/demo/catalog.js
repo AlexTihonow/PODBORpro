@@ -30,9 +30,6 @@ export function toCard(vacancy) {
   return card;
 }
 
-// The scraper sometimes stores a whole bullet list as one "skill"
-// ("• Golang • PostgreSQL • Kafka") and keeps "•" markers in descriptions.
-// Clean both once on load so every page sees plain skill names and text.
 export const SKILL_ALIASES = {
   golang: "go",
   postgres: "postgresql",
@@ -49,7 +46,7 @@ export function skillKey(name) {
   return SKILL_ALIASES[key] ?? key;
 }
 
-const LIST_SEPARATORS = /\s*[•·▪●;\n]\s*/;
+const LIST_SEPARATORS = /\s*[\u2022\u00b7\u25aa\u25cf;\n]\s*/;
 const MAX_SKILL_LENGTH = 40;
 
 function normalizeCatalog(catalog) {
@@ -81,13 +78,12 @@ function splitSkill(raw) {
     .flatMap(splitOutsideParens)
     .map((part) =>
       part
-        .replace(/^[^:()]{1,20}:\s+/, "") // "Monitoring: Sentry" -> "Sentry"
-        .replace(/^[\s\-–—*.,]+|[\s\-–—*.,]+$/g, ""),
+        .replace(/^[^:()]{1,20}:\s+/, "")
+        .replace(/^[\s\-\u2013\u2014*.,]+|[\s\-\u2013\u2014*.,]+$/g, ""),
     )
     .filter((part) => part.length > 0 && part.length <= MAX_SKILL_LENGTH);
 }
 
-// Split "Python, FastAPI, Kafka" on commas, but keep "Vue.js (Composition API, Pinia)" whole.
 function splitOutsideParens(text) {
   const parts = [];
   let depth = 0;
@@ -108,7 +104,7 @@ function splitOutsideParens(text) {
 
 function stripBullets(text) {
   return String(text ?? "")
-    .replace(/[ \t]*[•·▪●][ \t]*/g, "\n")
+    .replace(/[ \t]*[\u2022\u00b7\u25aa\u25cf][ \t]*/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -118,7 +114,6 @@ export async function listSkillNames() {
   for (const vacancy of await listVacancies()) {
     for (const { name } of vacancy.skills) {
       const key = skillKey(name);
-      // Prefer the spelling seen most often for a key ("Go" vs "Golang" vs "golang").
       const entry = counts.get(key) ?? { name, count: 0, spellings: new Map() };
       entry.spellings.set(name, (entry.spellings.get(name) ?? 0) + 1);
       entry.count++;
@@ -135,17 +130,12 @@ export async function listSkillNames() {
 const TAG_ROOT = "it";
 const TREE_SKILLS_SHOWN = 12;
 
-// The tag tree as the ml service labels it ("it/backend/go" → Backend → Go), built from
-// the catalog. Each node knows how many vacancies sit under it and which skills they ask for
-// most often, so the onboarding picker can go direction → subdirection → skills.
 export async function listTagTree() {
   const root = { path: TAG_ROOT, label: "", count: 0, children: [], skills: [] };
   const nodes = new Map([[TAG_ROOT, root]]);
   const skillCounts = new Map();
 
   const vacancies = await listVacancies();
-  // Full labels ("Data / ML / Data Science") as ml sent them; a label part may itself
-  // contain " / ", so a node's own name is its full label minus its parent's.
   const fullLabels = new Map();
   for (const vacancy of vacancies) {
     for (const tag of vacancy.tags ?? []) if (tag.path && tag.label) fullLabels.set(tag.path, tag.label);
@@ -170,7 +160,6 @@ export async function listTagTree() {
   };
 
   for (const vacancy of vacancies) {
-    // A vacancy counts once per node even when several of its tags share an ancestor.
     const under = new Set();
     for (const tag of vacancy.tags ?? []) {
       if (!tag.path?.startsWith(`${TAG_ROOT}/`)) continue;
@@ -200,7 +189,6 @@ export async function listTagTree() {
   return root.children;
 }
 
-// True when a vacancy tag lies under one of the chosen paths ("it/backend" covers "it/backend/go").
 export function tagMatches(vacancyTags, chosen) {
   if (!chosen?.length) return false;
   return (vacancyTags ?? []).some((tag) =>

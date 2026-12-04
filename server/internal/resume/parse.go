@@ -9,21 +9,18 @@ import (
 	"unicode/utf8"
 )
 
-// Parsed — то, что удалось найти в резюме. Пустое поле — не нашлось.
 type Parsed struct {
 	FullName    string
 	TargetTitle string
-	Grade       string // junior, middle, senior
+	Grade       string
 	City        string
 	SalaryFrom  int
-	WorkFormats []string // office, remote, hybrid
+	WorkFormats []string
 	Skills      []string
 }
 
 const maxSkills = 50
 
-// Parse разбирает текст резюме правилами. dictionary — известные навыки
-// (встроенный список дополняется навыками из каталога вакансий).
 func Parse(text string, dictionary []string) Parsed {
 	lines := cleanLines(text)
 	low := strings.ToLower(strings.Join(lines, "\n"))
@@ -51,16 +48,14 @@ func cleanLines(text string) []string {
 	return out
 }
 
-// valueAfter: «Проживает: Москва» → «Москва» для любой из меток.
 func valueAfter(line string, labels ...string) (string, bool) {
 	low := strings.ToLower(line)
 	for _, label := range labels {
 		if rest, ok := strings.CutPrefix(low, label); ok {
-			// После метки — разделитель или конец строки: «Городская» — не «Город».
-			if rest != "" && !strings.ContainsAny(rest[:1], " :-") && !strings.HasPrefix(rest, "—") && !strings.HasPrefix(rest, "–") {
+			if rest != "" && !strings.ContainsAny(rest[:1], " :-") && !strings.HasPrefix(rest, "\u2014") && !strings.HasPrefix(rest, "\u2013") {
 				continue
 			}
-			rest = strings.TrimLeft(rest, " :—-–")
+			rest = strings.TrimLeft(rest, " :\u2014-\u2013")
 			if rest == "" {
 				return "", true
 			}
@@ -70,15 +65,12 @@ func valueAfter(line string, labels ...string) (string, bool) {
 	return "", false
 }
 
-// --- Имя ---
-
 var nameStopWords = []string{
 	"резюме", "resume", "cv", "curriculum", "должность", "разработчик", "developer", "engineer",
 	"инженер", "программист", "менеджер", "аналитик", "опыт", "контакт", "телефон", "почта",
 	"email", "проживает", "город", "навыки", "образование", "мужчина", "женщина", "лет",
 }
 
-// findName ищет ФИО в начале резюме: 2–3 слова с заглавной буквы, только буквы и дефис.
 func findName(lines []string) string {
 	for i, line := range lines {
 		if i >= 12 {
@@ -119,7 +111,7 @@ func looksLikeName(s string) bool {
 				cyrillic++
 			}
 		}
-		// «ИВАНОВ» ещё имя, «IT» или «QA» — нет.
+
 		if isAllUpper(w) && utf8.RuneCountInString(w) < 4 {
 			return false
 		}
@@ -135,8 +127,6 @@ func isAllUpper(w string) bool {
 	}
 	return true
 }
-
-// --- Должность ---
 
 var titleHeaders = []string{"желаемая должность и зарплата", "желаемая должность", "должность", "позиция", "position", "desired position"}
 
@@ -166,8 +156,6 @@ func trimTitle(v string) string {
 	return v
 }
 
-// --- Город ---
-
 func findCity(lines []string) string {
 	for _, line := range lines {
 		v, ok := valueAfter(line, "проживает", "город проживания", "город", "местоположение", "location", "city")
@@ -182,9 +170,7 @@ func findCity(lines []string) string {
 	return ""
 }
 
-// --- Зарплата ---
-
-var salaryRe = regexp.MustCompile(`(?i)(?:от\s*)?(\d[\d\s]{2,})\s*[^\d\s]?\s*(?:₽|руб|р\.|rub|на руки)`)
+var salaryRe = regexp.MustCompile(`(?i)(?:от\s*)?(\d[\d\s]{2,})\s*[^\d\s]?\s*(?:\x{20bd}|руб|р\.|rub|на руки)`)
 
 func findSalary(lines []string) int {
 	for _, line := range lines {
@@ -199,8 +185,6 @@ func findSalary(lines []string) int {
 	}
 	return 0
 }
-
-// --- Формат работы и уровень ---
 
 func findWorkFormats(low string) []string {
 	var out []string
@@ -224,7 +208,7 @@ var gradeWords = []struct{ grade, word string }{
 	{"junior", "junior"}, {"junior", "джун"}, {"junior", "стажер"}, {"junior", "стажёр"}, {"junior", "intern"},
 }
 
-var experienceRe = regexp.MustCompile(`опыт работы\s*[—–-]?\s*(\d+)\s*(год|лет)`)
+var experienceRe = regexp.MustCompile(`опыт работы\s*[\x{2014}\x{2013}-]?\s*(\d+)\s*(год|лет)`)
 
 func findGrade(title, low string) string {
 	t := strings.ToLower(title)
@@ -247,9 +231,6 @@ func findGrade(title, low string) string {
 	return ""
 }
 
-// --- Навыки ---
-
-// BaseSkills — навыки, которые ищем всегда, даже без каталога вакансий.
 var BaseSkills = []string{
 	"Go", "Python", "Java", "Kotlin", "JavaScript", "TypeScript", "PHP", "C++", "C#", "Rust", "Ruby", "Swift",
 	"Scala", "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "ClickHouse", "Elasticsearch", "Kafka",
@@ -268,7 +249,6 @@ var skillAliases = map[string]string{
 	"ci / cd": "ci/cd",
 }
 
-// SkillKey — ключ сравнения: «Golang» и «Go» — один навык.
 func SkillKey(name string) string {
 	k := strings.ToLower(strings.Join(strings.Fields(name), " "))
 	if a, ok := skillAliases[k]; ok {
@@ -277,21 +257,19 @@ func SkillKey(name string) string {
 	return k
 }
 
-// genericSkills — слишком общие «навыки» из каталога: в тексте резюме они
-// встречаются в названиях должностей и других навыков («Backend-разработчик», «REST API»).
 var genericSkills = map[string]bool{
 	"api": true, "backend": true, "frontend": true, "fullstack": true, "full stack": true,
 	"разработка": true, "программирование": true, "development": true, "it": true,
 	"английский язык": true, "русский язык": true, "аналитика": true,
 }
 
-var skillListSep = regexp.MustCompile(`\s{2,}|\t|[,;•·▪●|]`)
+var skillListSep = regexp.MustCompile(`\s{2,}|\t|[,;\x{2022}\x{00b7}\x{25aa}\x{25cf}|]`)
 
 func findSkills(lines []string, low string, dictionary []string) []string {
 	var out []string
 	seen := map[string]bool{}
 	add := func(name string) {
-		name = strings.Trim(strings.TrimSpace(name), ".:—-–")
+		name = strings.Trim(strings.TrimSpace(name), ".:\u2014-\u2013")
 		k := SkillKey(name)
 		if k == "" || seen[k] || len(out) >= maxSkills {
 			return
@@ -300,7 +278,6 @@ func findSkills(lines []string, low string, dictionary []string) []string {
 		out = append(out, name)
 	}
 
-	// Явный список: «Навыки: Go  gRPC  REST API» (так выгружает hh.ru).
 	for _, line := range lines {
 		v, ok := valueAfter(line, "навыки", "ключевые навыки", "skills", "технологии", "стек")
 		if !ok || v == "" {
@@ -313,7 +290,6 @@ func findSkills(lines []string, low string, dictionary []string) []string {
 		}
 	}
 
-	// Упоминания известных навыков в тексте, по границам слова.
 	known := append(slices.Clone(BaseSkills), dictionary...)
 	for _, skill := range known {
 		if utf8.RuneCountInString(skill) < 2 || seen[SkillKey(skill)] || genericSkills[SkillKey(skill)] {
@@ -326,7 +302,6 @@ func findSkills(lines []string, low string, dictionary []string) []string {
 	return out
 }
 
-// canonical возвращает написание навыка из словаря, если он там есть.
 func canonical(name string, dictionary []string) string {
 	k := SkillKey(name)
 	for _, d := range append(slices.Clone(BaseSkills), dictionary...) {
@@ -353,7 +328,6 @@ func mentioned(low, skill string) bool {
 	return false
 }
 
-// containsWord: «go» не должно находиться внутри «google» или «года».
 func containsWord(s, word string) bool {
 	for from := 0; from < len(s); {
 		i := strings.Index(s[from:], word)

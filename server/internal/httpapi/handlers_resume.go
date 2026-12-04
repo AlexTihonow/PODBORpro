@@ -15,13 +15,10 @@ import (
 	"github.com/AlexTihonow/PODBORpro/server/internal/store"
 )
 
-// ResumeStore сохраняет файл резюме; реализует *store.Store.
 type ResumeStore interface {
 	SaveResume(ctx context.Context, userID int64, r store.ResumeUpload) error
 }
 
-// ResumeConfig — разбор резюме правилами. Skills — дополнительный словарь
-// навыков (из каталога вакансий), может быть nil.
 type ResumeConfig struct {
 	Store  ResumeStore
 	Skills func(ctx context.Context) []string
@@ -54,7 +51,6 @@ func (a *API) uploadResume(w http.ResponseWriter, r *http.Request) {
 
 	text, err := resume.ExtractText(data)
 	if err != nil {
-		// Скан без текстового слоя или битый файл: сам файл сохраняем.
 		a.Log.Warn("uploadResume: текст не извлечён", "kind", kind, "err", err)
 		upload.Status = string(api.ResumeStatusFailed)
 		resp.ResumeStatus = api.ResumeStatusFailed
@@ -77,7 +73,6 @@ func (a *API) uploadResume(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// readResumeFile читает поле file из multipart-формы, не больше resume.MaxSize.
 func readResumeFile(w http.ResponseWriter, r *http.Request) (string, []byte, bool) {
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if mediaType != "multipart/form-data" {

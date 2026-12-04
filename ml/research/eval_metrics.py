@@ -35,8 +35,6 @@ N_BOOT = 1000
 SEED = 42
 
 
-# ---------- разметка и матрицы ----------
-
 def with_ancestors(tags):
     out = set()
     for t in tags:
@@ -67,28 +65,22 @@ def label_groups(labels):
     return top, leaf
 
 
-# ---------- декодирование вероятностей (9.3) ----------
-
 def decode(probs, labels, thresholds, review_low=0.3):
-    """Пороги по классам → согласование с деревом → needs_review. Возвращает (bool-матрица, needs_review)."""
     l2i = {l: i for i, l in enumerate(labels)}
     thr = np.array([thresholds.get(l, 0.5) for l in labels])
     b = probs >= thr
     raw = b.copy()
-    # правила 1-2: если лист прошёл порог, родители включаются
     for i, l in enumerate(labels):
         if "/" in l:
             parts = l.split("/")
             for k in range(1, len(parts)):
                 b[:, l2i["/".join(parts[:k])]] |= raw[:, i]
-    # правило 4: тегов нет, но максимум в зоне [review_low, порог)
     empty = ~b.any(1)
     in_zone = (probs.max(1) >= review_low) & empty
     return b, in_zone
 
 
 def violations(raw_bool, labels):
-    """Доля вакансий, где есть лист без родителя (до постобработки)."""
     l2i = {l: i for i, l in enumerate(labels)}
     bad = np.zeros(len(raw_bool), dtype=bool)
     for i, l in enumerate(labels):
@@ -98,15 +90,13 @@ def violations(raw_bool, labels):
     return float(bad.mean())
 
 
-# ---------- метрики ----------
-
 def _f1(tp, fp, fn):
     d = 2 * tp + fp + fn
     return np.where(d > 0, 2 * tp / np.maximum(d, 1), 0.0)
 
 
 def counts(Y, P):
-    return (Y & P), (~Y & P), (Y & ~P)  # построчные tp, fp, fn
+    return (Y & P), (~Y & P), (Y & ~P)
 
 
 def scalar_metrics(Y, P, top, leaf, tp=None, fp=None, fn=None):
@@ -125,7 +115,7 @@ def scalar_metrics(Y, P, top, leaf, tp=None, fp=None, fn=None):
     gold_it, pred_it = Y.any(1), P.any(1)
     return {
         "micro_f1": micro,
-        "macro_f1": macro,  # по классам, у которых есть примеры в gold
+        "macro_f1": macro,
         "micro_f1_top": micro_on(top),
         "micro_f1_leaf": micro_on(leaf),
         "exact_match": float((Y == P).all(1).mean()),
@@ -150,7 +140,6 @@ def per_class(Y, P, labels):
 
 
 def bootstrap(Ys, Ps, top, leaf, keys=("micro_f1", "macro_f1", "non_it_accuracy"), n_boot=N_BOOT):
-    """Бутстреп по вакансиям. Ps — dict имя→матрица. Один набор индексов для всех систем (парное сравнение)."""
     rng = np.random.default_rng(SEED)
     n = len(Ys)
     cache = {name: counts(Ys, P) for name, P in Ps.items()}
@@ -169,8 +158,6 @@ def ci(a):
     lo, hi = np.percentile(a, [2.5, 97.5])
     return float(lo), float(hi)
 
-
-# ---------- команды ----------
 
 def cmd_eval(args):
     labels = json.load(open(args.labels, encoding="utf8"))
@@ -251,8 +238,8 @@ def fmt(m, k, d=3):
 def render_md(report):
     s = report["systems"]
     out = [f"# Оценка на test (n={report['n_test']}, из них не-IT: {report['n_non_it']})", "",
-           "В скобках — 95% доверительный интервал (бутстреп по вакансиям).", "",
-           "| Система | micro-F1 | macro-F1 | точность «не IT» | F1 верх. уровня | F1 листьев | exact | needs_review |",
+           "В скобках - 95% доверительный интервал (бутстреп по вакансиям).", "",
+           "| Система | micro-F1 | macro-F1 | точность 'не IT' | F1 верх. уровня | F1 листьев | exact | needs_review |",
            "|---|---|---|---|---|---|---|---|"]
     for name, m in s.items():
         out.append(f"| {name} | {fmt(m, 'micro_f1')} | {fmt(m, 'macro_f1')} | {fmt(m, 'non_it_accuracy')} | "
@@ -261,10 +248,10 @@ def render_md(report):
     d = report.get("decision")
     if d:
         out += ["", f"## Решение (9.2): {d['candidate']} vs {d['baseline']}", "",
-                f"- Δ macro-F1 = {d['delta_macro_f1']:+.3f}, 95% ДИ [{d['delta_macro_f1_ci95'][0]:+.3f}; {d['delta_macro_f1_ci95'][1]:+.3f}]"
-                f" — {'значимо' if d['macro_gain_significant'] else 'не значимо (ДИ включает 0)'}",
-                f"- Δ точность «не IT» = {d['delta_non_it_accuracy']:+.3f}, 95% ДИ [{d['delta_non_it_accuracy_ci95'][0]:+.3f}; {d['delta_non_it_accuracy_ci95'][1]:+.3f}]",
-                f"- Правило 9.2 (macro-F1 выше и «не IT» не хуже): **{'выполнено' if d['rule_9_2_passed'] else 'не выполнено'}**"]
+                f"- delta macro-F1 = {d['delta_macro_f1']:+.3f}, 95% ДИ [{d['delta_macro_f1_ci95'][0]:+.3f}; {d['delta_macro_f1_ci95'][1]:+.3f}]"
+                f" - {'значимо' if d['macro_gain_significant'] else 'не значимо (ДИ включает 0)'}",
+                f"- delta точность 'не IT' = {d['delta_non_it_accuracy']:+.3f}, 95% ДИ [{d['delta_non_it_accuracy_ci95'][0]:+.3f}; {d['delta_non_it_accuracy_ci95'][1]:+.3f}]",
+                f"- Правило 9.2 (macro-F1 выше и 'не IT' не хуже): **{'выполнено' if d['rule_9_2_passed'] else 'не выполнено'}**"]
     first = next(iter(s))
     out += ["", f"## F1 по классам ({first})", "", "| Метка | примеров в test | TP | FP | FN | precision | recall | F1 |", "|---|---|---|---|---|---|---|---|"]
     for r in s[first]["per_class"]:
@@ -282,7 +269,6 @@ def cmd_agreement(args):
     A = to_matrix([a[i]["tags"] for i in ids], l2i)
     B = to_matrix([b[i]["tags"] for i in ids], l2i)
     m = scalar_metrics(A, B, top, leaf)
-    # каппа Коэна по IT / не IT
     pa, pb = A.any(1), B.any(1)
     po = (pa == pb).mean()
     pe = pa.mean() * pb.mean() + (1 - pa.mean()) * (1 - pb.mean())

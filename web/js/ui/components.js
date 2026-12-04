@@ -60,7 +60,7 @@ export function initial(value) {
 }
 
 export function logo({ light = false } = {}) {
-  return `<a class="logo${light ? " logo--light" : ""}" href="${withBase("/feed")}" data-link data-to="/feed" aria-label="ПОДБОРпро — на главную">
+  return `<a class="logo${light ? " logo--light" : ""}" href="${withBase("/feed")}" data-link data-to="/feed" aria-label="ПОДБОРпро - на главную">
     <span class="logo__mark">${icon("sparkles", "logo__icon")}</span>
     <span class="logo__name">ПОДБОР<span>про</span></span>
   </a>`;
@@ -130,13 +130,13 @@ export function skeletonLine(width = "100%", height = 14, extra = "") {
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
-const CURRENCY_SYMBOLS = { RUB: "₽", USD: "$", EUR: "€" };
+const CURRENCY_SYMBOLS = { RUB: "руб.", USD: "$", EUR: "EUR" };
 
 export function formatSalary(value) {
   if (value.salary_from == null && value.salary_to == null) return "Зарплата не указана";
   const symbol = CURRENCY_SYMBOLS[value.currency ?? "RUB"] ?? value.currency ?? "";
   if (value.salary_from != null && value.salary_to != null) {
-    return `${numberFormat.format(value.salary_from)}–${numberFormat.format(value.salary_to)} ${symbol}`.trim();
+    return `${numberFormat.format(value.salary_from)}-${numberFormat.format(value.salary_to)} ${symbol}`.trim();
   }
   if (value.salary_from != null) return `от ${numberFormat.format(value.salary_from)} ${symbol}`.trim();
   return `до ${numberFormat.format(value.salary_to)} ${symbol}`.trim();

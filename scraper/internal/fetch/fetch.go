@@ -50,7 +50,6 @@ type Stats struct {
 	Errors     int
 }
 
-// ProgressEvery — через сколько обработанных страниц писать промежуточный итог.
 const ProgressEvery = 25
 
 func Run(ctx context.Context, st *data.Store, src sources.Source, get sources.Getter, opt Options, log *slog.Logger) (Stats, error) {

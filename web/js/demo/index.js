@@ -11,7 +11,6 @@ const routes = [
   ["POST", /^\/auth\/register$/, (ctx) => account.register(ctx.body)],
   ["GET", /^\/me$/, () => account.me()],
   ["PATCH", /^\/me$/, (ctx) => account.patchMe(ctx.body)],
-  // В демо файл никуда не уходит: разбор резюме есть только на сервере.
   ["POST", /^\/portfolio\/resume$/, () => ({ resume_status: "ready", parsed: null })],
   ["GET", /^\/health$/, () => ({ status: "ok", services: { db: "ok", ml: "ok" } })],
   ["GET", /^\/feed$/, (ctx) => buildFeed(account.currentProfile(), ctx.query.get("city"))],

@@ -12,10 +12,6 @@ import (
 	"time"
 )
 
-// Safari открывает страницы в обычном Safari через AppleScript. В отличие от
-// safaridriver, окно остаётся обычным: проверку «не робот» можно пройти руками,
-// и сессия при этом не обрывается. Нужно один раз включить в Safari
-// «Разработка → Разрешить JavaScript из Apple Events».
 type Safari struct {
 	mu     sync.Mutex
 	window string
@@ -23,8 +19,6 @@ type Safari struct {
 	run    func(ctx context.Context, script string, args ...string) (string, error)
 }
 
-// Маркер ставится на текущую страницу перед переходом: пока он виден,
-// новая страница ещё не открылась.
 const safariMarker = "__podborNav"
 
 func NewSafari(prompt *Prompt) (*Safari, error) {
@@ -41,7 +35,7 @@ end tell`)
 	}
 	s.window = strings.TrimSpace(id)
 	if _, err := s.js(context.Background(), "1"); err != nil {
-		return nil, fmt.Errorf("Safari не выполняет JavaScript: включите «Разработка → Разрешить JavaScript из Apple Events»: %w", err)
+		return nil, fmt.Errorf("Safari не выполняет JavaScript: включите 'Разработка -> Разрешить JavaScript из Apple Events': %w", err)
 	}
 	return s, nil
 }
@@ -55,7 +49,7 @@ func (s *Safari) Render(ctx context.Context, url string) (Response, error) {
 	if err != nil || !isCaptchaPage(resp) {
 		return resp, err
 	}
-	if err := s.prompt.Wait("Сайт показал проверку «не робот». Пройдите её в окне Safari и нажмите Enter"); err != nil {
+	if err := s.prompt.Wait("Сайт показал проверку 'не робот'. Пройдите её в окне Safari и нажмите Enter"); err != nil {
 		return resp, err
 	}
 	return s.open(ctx, url)

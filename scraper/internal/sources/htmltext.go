@@ -71,7 +71,7 @@ func Clean(s string) string {
 }
 
 func Line(sel *goquery.Selection) string {
-	return strings.Join(strings.Fields(strings.ReplaceAll(sel.Text(), " ", " ")), " ")
+	return strings.Join(strings.Fields(strings.ReplaceAll(sel.Text(), "\u00a0", " ")), " ")
 }
 
 func Resolve(base, ref string) string {

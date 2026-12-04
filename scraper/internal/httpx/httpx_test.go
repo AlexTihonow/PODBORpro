@@ -79,7 +79,7 @@ Disallow: /
 `)
 	r := ParseRobots(body, "PODBORpro-bot")
 	if !r.Allowed("/public") || r.Allowed("/private/x") || !r.Allowed("/private/ok") || r.Allowed("/private/ok/more") {
-		t.Error("своя группа должна заменять «*», а $ — закреплять конец")
+		t.Error("своя группа должна заменять '*', а $ - закреплять конец")
 	}
 	if ParseRobots([]byte("User-agent: *\nDisallow:\n"), "x").Allowed("/any") != true {
 		t.Error("пустой Disallow ничего не запрещает")
@@ -141,7 +141,7 @@ func TestGetUserAgentPauseAndRobots(t *testing.T) {
 	}
 	for _, d := range fs.slept {
 		if d > 6*time.Second || d <= 0 {
-			t.Errorf("пауза %v вне 3–6 с", d)
+			t.Errorf("пауза %v вне 3-6 с", d)
 		}
 	}
 }

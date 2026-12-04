@@ -22,7 +22,7 @@ func TestParseSavedPage(t *testing.T) {
 	st.Must(t, err)
 	st.Golden(t, "vacancy_1000166753.json", v)
 	if v.SalaryFrom != nil || v.Currency != nil {
-		t.Errorf("зарплата не указана — должно быть null")
+		t.Errorf("зарплата не указана - должно быть null")
 	}
 	if strings.Contains(v.Description, "<") {
 		t.Errorf("в описании остались теги")
@@ -56,6 +56,6 @@ func TestIsGone(t *testing.T) {
 		t.Error("архивная вакансия не признана снятой")
 	}
 	if !h.IsGone(404, nil) || h.IsGone(503, nil) {
-		t.Error("404 — снята, 503 — нет")
+		t.Error("404 - снята, 503 - нет")
 	}
 }

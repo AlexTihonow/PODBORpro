@@ -2,13 +2,11 @@ package rules
 
 import "strings"
 
-// Node — ветка дерева тегов. Порядок детей важен: при равных баллах побеждает
-// ветка, которая стоит раньше.
 type Node struct {
 	Key      string
 	Label    string
 	Children []*Node
-	// Ребёнок, который выбирается, когда у остальных детей нет ни одного признака.
+
 	Fallback string
 }
 
@@ -74,7 +72,6 @@ func find(level []*Node, key string) *Node {
 	return nil
 }
 
-// ChildrenAt возвращает детей ветки; nil, если это лист или такой ветки нет.
 func ChildrenAt(path []string) []*Node {
 	level := Tree
 	for _, key := range path {
@@ -100,7 +97,6 @@ func nodeAt(path []string) *Node {
 	return node
 }
 
-// LabelFor — подпись тега: «Backend / Go».
 func LabelFor(path []string) string {
 	var names []string
 	level := Tree
