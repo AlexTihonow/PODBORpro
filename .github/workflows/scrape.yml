@@ -89,7 +89,9 @@ jobs:
           [ -f "$UPDATES" ] && git add "$UPDATES"
           added=$(jq -r --arg at "$(jq -r .generated_at "$CATALOG")" \
             '[.items[] | select(.at == $at)][0].added // 0' "$UPDATES" 2>/dev/null || echo 0)
-          git commit -m "data: +$added вакансий, всего $after [skip ci]"
+          # Без [skip ci]: с ним в последнем коммите GitHub пропускает запуски по cron.
+          # Push через GITHUB_TOKEN и так не запускает другие workflow.
+          git commit -m "data: +$added вакансий, всего $after"
           for attempt in 1 2 3; do
             git push && break
             [ "$attempt" = 3 ] && exit 1
