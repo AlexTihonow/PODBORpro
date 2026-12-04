@@ -56,7 +56,7 @@ func register(t *testing.T, srv *httptest.Server, body string) string {
 	return tr.AccessToken
 }
 
-const ivan = `{"email": "Ivan@Mail.ru", "password": "s3cret-pass", "full_name": "Иван Петров"}`
+const ivan = `{"username": "Ivan_Petrov", "password": "s3cret-pass"}`
 
 func TestRegisterAndLogin(t *testing.T) {
 	srv := newDBServer(t)
@@ -67,7 +67,7 @@ func TestRegisterAndLogin(t *testing.T) {
 	}
 	var reg api.TokenResponse
 	must(t, json.Unmarshal(body, &reg))
-	if reg.AccessToken == "" || reg.User.Email != "ivan@mail.ru" || reg.User.FullName != "Иван Петров" {
+	if reg.AccessToken == "" || reg.User.Username != "Ivan_Petrov" || reg.User.FullName != "Ivan_Petrov" {
 		t.Fatalf("регистрация: %s", body)
 	}
 
@@ -82,21 +82,21 @@ func TestRegisterAndLogin(t *testing.T) {
 		}
 	}
 
-	t.Run("повторная почта -> 409", func(t *testing.T) {
+	t.Run("повторный логин -> 409", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/register", "", ivan)
-		if resp.StatusCode != 409 || errorCode(t, body) != "email_taken" {
+		if resp.StatusCode != 409 || errorCode(t, body) != "username_taken" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
-	t.Run("почта в другом регистре -> 409", func(t *testing.T) {
+	t.Run("логин в другом регистре -> 409", func(t *testing.T) {
 		resp, body := do(t, srv, "POST", "/api/v1/auth/register", "",
-			`{"email": "IVAN@MAIL.RU", "password": "other-pass", "full_name": "Двойник"}`)
-		if resp.StatusCode != 409 || errorCode(t, body) != "email_taken" {
+			`{"username": "IVAN_PETROV", "password": "other-pass"}`)
+		if resp.StatusCode != 409 || errorCode(t, body) != "username_taken" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
 	t.Run("вход с верным паролем", func(t *testing.T) {
-		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "IVAN@mail.ru", "password": "s3cret-pass"}`)
+		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"username": " ivan_petrov ", "password": "s3cret-pass"}`)
 		if resp.StatusCode != 200 {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
@@ -108,45 +108,40 @@ func TestRegisterAndLogin(t *testing.T) {
 	})
 
 	t.Run("вход с неверным паролем -> 401", func(t *testing.T) {
-		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "ivan@mail.ru", "password": "wrong-pass"}`)
+		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"username": "Ivan_Petrov", "password": "wrong-pass"}`)
 		if resp.StatusCode != 401 || errorCode(t, body) != "invalid_credentials" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
-	t.Run("вход с неизвестной почтой -> 404 account_not_found", func(t *testing.T) {
-		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"email": "nobody@mail.ru", "password": "wrong-pass"}`)
+	t.Run("вход с неизвестным логином -> 404 account_not_found", func(t *testing.T) {
+		resp, body := do(t, srv, "POST", "/api/v1/auth/login", "", `{"username": "nobody", "password": "wrong-pass"}`)
 		if resp.StatusCode != 404 || errorCode(t, body) != "account_not_found" {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 	})
 }
 
-func TestRegisterDefaultName(t *testing.T) {
+func TestRegisterNameIsUsername(t *testing.T) {
 	srv := newDBServer(t)
-	for name, body := range map[string]string{
-		"пустое имя": `{"email": "noname1@mail.ru", "password": "s3cret-pass", "full_name": "   "}`,
-		"без имени":  `{"email": "noname2@mail.ru", "password": "s3cret-pass"}`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			resp, b := do(t, srv, "POST", "/api/v1/auth/register", "", body)
-			if resp.StatusCode != 201 {
-				t.Fatalf("%d %s", resp.StatusCode, b)
-			}
-			var reg api.TokenResponse
-			must(t, json.Unmarshal(b, &reg))
-			if reg.User.FullName != "Соискатель" {
-				t.Fatalf("имя %q", reg.User.FullName)
-			}
-		})
+	resp, b := do(t, srv, "POST", "/api/v1/auth/register", "", `{"username": "  Мария.К  ", "password": "s3cret-pass"}`)
+	if resp.StatusCode != 201 {
+		t.Fatalf("%d %s", resp.StatusCode, b)
+	}
+	var reg api.TokenResponse
+	must(t, json.Unmarshal(b, &reg))
+	if reg.User.Username != "Мария.К" || reg.User.FullName != "Мария.К" {
+		t.Fatalf("логин %q, имя %q", reg.User.Username, reg.User.FullName)
 	}
 }
 
 func TestRegisterValidation(t *testing.T) {
 	srv := newDBServer(t)
 	cases := map[string]string{
-		"неверная почта":  `{"email": "ivan", "password": "s3cret-pass", "full_name": "Иван"}`,
-		"короткий пароль": `{"email": "a@mail.ru", "password": "1234567", "full_name": "Иван"}`,
-		"не JSON":         `{"email":`,
+		"короткий логин":  `{"username": "iv", "password": "s3cret-pass"}`,
+		"пробел в логине": `{"username": "ivan petrov", "password": "s3cret-pass"}`,
+		"без логина":      `{"password": "s3cret-pass"}`,
+		"короткий пароль": `{"username": "ivan", "password": "1234567"}`,
+		"не JSON":         `{"username":`,
 		"пустое тело":     ``,
 	}
 	for name, body := range cases {
@@ -169,7 +164,7 @@ func discardLog() *slog.Logger {
 func TestPatchMe(t *testing.T) {
 	srv := newDBServer(t)
 	ivanTok := register(t, srv, ivan)
-	petrTok := register(t, srv, `{"email": "petr@mail.ru", "password": "s3cret-pass", "full_name": "Пётр"}`)
+	petrTok := register(t, srv, `{"username": "petr", "password": "s3cret-pass"}`)
 
 	resp, body := do(t, srv, "PATCH", "/api/v1/me", ivanTok,
 		`{"full_name": "  Иван Сидоров ", "target_grade": "middle", "cities": ["Москва"], "work_formats": ["remote"], "salary_from": 150000}`)
@@ -263,22 +258,14 @@ func TestResumeSavedToDB(t *testing.T) {
 	srv := newDBServer(t)
 	data := testResumeDOCX(t)
 
-	tok := register(t, srv, `{"email": "anna@mail.ru", "password": "s3cret-pass"}`)
+	tok := register(t, srv, `{"username": "anna", "password": "s3cret-pass"}`)
 	if resp, body := uploadFile(t, srv, tok, "cv.docx", data); resp.StatusCode != 200 {
 		t.Fatalf("%d %s", resp.StatusCode, body)
 	}
 	var me api.Me
 	_, body := do(t, srv, "GET", "/api/v1/me", tok, "")
 	must(t, json.Unmarshal(body, &me))
-	if me.FullName != "Смирнова Анна Сергеевна" || me.Profile.ResumeStatus != api.ResumeStatusReady {
-		t.Fatalf("после загрузки: %s", body)
-	}
-
-	tok = register(t, srv, `{"email": "own@mail.ru", "password": "s3cret-pass", "full_name": "Своё Имя"}`)
-	uploadFile(t, srv, tok, "cv.docx", data)
-	_, body = do(t, srv, "GET", "/api/v1/me", tok, "")
-	must(t, json.Unmarshal(body, &me))
-	if me.FullName != "Своё Имя" {
-		t.Fatalf("имя перезаписано: %s", body)
+	if me.FullName != "anna" || me.Profile.ResumeStatus != api.ResumeStatusReady {
+		t.Fatalf("после загрузки логин должен остаться именем: %s", body)
 	}
 }

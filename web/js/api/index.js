@@ -19,8 +19,8 @@ function withQuery(path, params, keys) {
   return suffix ? `${path}?${suffix}` : path;
 }
 
-export const login = (email, password) => request("POST", "/auth/login", { email, password });
-export const register = (body) => request("POST", "/auth/register", body);
+export const login = (username, password) => request("POST", "/auth/login", { username, password }, { auth: false });
+export const register = (body) => request("POST", "/auth/register", body, { auth: false });
 export const getMe = () => request("GET", "/me");
 export const patchMe = (body) => request("PATCH", "/me", body);
 export function uploadResume(file) {

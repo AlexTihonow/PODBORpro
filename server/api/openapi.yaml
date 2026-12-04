@@ -68,14 +68,16 @@ paths:
       summary: Регистрация
       description: |
         Создаёт пользователя и пустой профиль в одной транзакции, сразу выдаёт токен.
-        Почта приводится к нижнему регистру. Пароль - от 8 символов, имя - не пустое.
+        Логин - 3-32 символа: буквы, цифры, `_`, `.`, `-`; уникален без учёта регистра.
+        Логин сохраняется как введён и становится отображаемым именем (`full_name`).
+        Пароль - от 8 символов.
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/RegisterRequest" }
-            example: { email: ivan@mail.ru, password: s3cret-pass, full_name: Иван Петров }
+            example: { username: ivan, password: s3cret-pass }
       responses:
         "201":
           description: Пользователь создан
@@ -86,14 +88,14 @@ paths:
                 access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.stub.stub
                 token_type: Bearer
                 expires_at: "2026-10-12T12:00:00Z"
-                user: { id: 42, email: ivan@mail.ru, full_name: Иван Петров, is_admin: false }
+                user: { id: 42, username: ivan, full_name: ivan, is_admin: false }
         "400": { $ref: "#/components/responses/ValidationError" }
         "409":
-          description: Почта уже зарегистрирована (код `email_taken`)
+          description: Логин уже занят (код `username_taken`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: { code: email_taken, message: Эта почта уже зарегистрирована } }
+              example: { error: { code: username_taken, message: Этот логин уже занят } }
 
   /auth/login:
     post:
@@ -101,7 +103,7 @@ paths:
       operationId: login
       summary: Вход, в ответ - токен доступа
       description: |
-        Токен действует 24 часа, продления нет. Если аккаунта с такой почтой нет,
+        Токен действует 24 часа, продления нет. Если аккаунта с таким логином нет,
         ответ 404 `account_not_found` - клиент переводит человека на регистрацию.
       security: []
       requestBody:
@@ -109,7 +111,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/LoginRequest" }
-            example: { email: ivan@mail.ru, password: s3cret-pass }
+            example: { username: ivan, password: s3cret-pass }
       responses:
         "200":
           description: Вход выполнен
@@ -120,20 +122,20 @@ paths:
                 access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.stub.stub
                 token_type: Bearer
                 expires_at: "2026-10-12T12:00:00Z"
-                user: { id: 42, email: ivan@mail.ru, full_name: Иван Петров, is_admin: false }
+                user: { id: 42, username: ivan, full_name: ivan, is_admin: false }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401":
-          description: Неверная почта или пароль (код `invalid_credentials`)
+          description: Неверный логин или пароль (код `invalid_credentials`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: { code: invalid_credentials, message: Неверная почта или пароль } }
+              example: { error: { code: invalid_credentials, message: Неверный логин или пароль } }
         "404":
-          description: Аккаунт с такой почтой не найден (код `account_not_found`)
+          description: Аккаунт с таким логином не найден (код `account_not_found`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: { code: account_not_found, message: Аккаунт с такой почтой не найден } }
+              example: { error: { code: account_not_found, message: Аккаунт с таким логином не найден } }
 
   /me:
     get:
@@ -150,7 +152,7 @@ paths:
               schema: { $ref: "#/components/schemas/Me" }
               example: &meExample
                 id: 42
-                email: ivan@mail.ru
+                username: ivan
                 full_name: Иван Петров
                 is_admin: false
                 profile:
@@ -359,7 +361,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/PortfolioItemPatch" }
-            example: { summary: "Сервер на Go, PostgreSQL, pgvector" }
+            example: { summary: "Сервер на Go, PostgreSQL, Docker" }
       responses:
         "200":
           description: Проект после изменения
@@ -974,28 +976,28 @@ components:
 
     RegisterRequest:
       type: object
-      required: [email, password]
+      required: [username, password]
       properties:
-        email: { type: string, description: "Почта, регистр не важен" }
-        password: { type: string, minLength: 8 }
-        full_name:
+        username:
           type: string
-          description: Имя; если не передано или пустое - 'Соискатель'
-          x-go-type-skip-optional-pointer: true
+          minLength: 3
+          maxLength: 32
+          description: Логин; регистр не важен для уникальности и входа
+        password: { type: string, minLength: 8 }
 
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [username, password]
       properties:
-        email: { type: string }
+        username: { type: string }
         password: { type: string }
 
     User:
       type: object
-      required: [id, email, full_name, is_admin]
+      required: [id, username, full_name, is_admin]
       properties:
         id: { type: integer, format: int64 }
-        email: { type: string }
+        username: { type: string }
         full_name: { type: string }
         is_admin: { type: boolean }
 
@@ -1031,10 +1033,10 @@ components:
 
     Me:
       type: object
-      required: [id, email, full_name, is_admin, profile]
+      required: [id, username, full_name, is_admin, profile]
       properties:
         id: { type: integer, format: int64 }
-        email: { type: string }
+        username: { type: string }
         full_name: { type: string }
         is_admin: { type: boolean }
         profile: { $ref: "#/components/schemas/Profile" }

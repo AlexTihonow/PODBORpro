@@ -1,6 +1,4 @@
 import { renderApplicationsPage } from "./pages/applications/page.js";
-import { renderLoginPage } from "./pages/auth/login.js";
-import { renderRegisterPage } from "./pages/auth/register.js";
 import { renderDevPage } from "./pages/dev/page.js";
 import { renderFeedPage } from "./pages/feed/page.js";
 import { renderCoverLetterPage } from "./pages/letter/generate.js";
@@ -9,17 +7,11 @@ import { renderNotFoundPage } from "./pages/not-found/page.js";
 import { renderOnboardingPage } from "./pages/onboarding/page.js";
 import { renderVacancyPage } from "./pages/vacancy/page.js";
 import { getMe } from "./api/index.js";
+import { ensureSession } from "./core/guest.js";
 import { getPathname, navigate, subscribe } from "./core/router.js";
-import {
-  getProfile,
-  getStoredUser,
-  hasSession,
-  onAccessTokenCleared,
-  setProfile,
-  setStoredUser,
-} from "./core/session.js";
+import { getProfile, onAccessTokenCleared, setProfile, setStoredUser } from "./core/session.js";
 
-const PROTECTED_ROOTS = new Set(["feed", "vacancies", "onboarding", "letters", "applications"]);
+const APP_ROOTS = new Set(["feed", "vacancies", "onboarding", "letters", "applications"]);
 
 let renderSequence = 0;
 
@@ -33,32 +25,12 @@ async function route() {
 
   const path = normalize(getPathname());
   const segments = path.split("/").filter(Boolean);
-  const from = `${path}${location.search}`;
 
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
-  if (path === "/") {
+  // Старые ссылки на вход и регистрацию ведут в ленту.
+  if (path === "/" || path === "/login" || path === "/register") {
     navigate("/feed");
-    return;
-  }
-
-  if (path === "/login") {
-    document.title = "Вход - ПОДБОРпро";
-    if (hasSession()) {
-      navigate("/feed");
-      return;
-    }
-    renderLoginPage();
-    return;
-  }
-
-  if (path === "/register") {
-    document.title = "Регистрация - ПОДБОРпро";
-    if (hasSession()) {
-      navigate("/feed");
-      return;
-    }
-    renderRegisterPage();
     return;
   }
 
@@ -68,12 +40,7 @@ async function route() {
     return;
   }
 
-  if (PROTECTED_ROOTS.has(segments[0])) {
-    if (!hasSession()) {
-      navigate(`/login?from=${encodeURIComponent(from)}`);
-      return;
-    }
-
+  if (APP_ROOTS.has(segments[0])) {
     if (segments[0] === "feed") {
       document.title = "Лента - ПОДБОРпро";
       void renderFeedPage(isCurrent);
@@ -125,27 +92,38 @@ for (const type of ["dragover", "drop"]) {
   });
 }
 
+// Токен истёк или отозван: тихо входим заново и перерисовываем текущую страницу.
 onAccessTokenCleared(() => {
-  const root = getPathname().split("/").filter(Boolean)[0];
-  if (root && PROTECTED_ROOTS.has(root)) {
-    navigate(`/login?from=${encodeURIComponent(`${getPathname()}${location.search}`)}`);
-  }
+  ensureSession()
+    .then(route)
+    .catch(() => {});
 });
 
 async function refreshMe() {
   try {
     const me = await getMe();
-    setStoredUser({ id: me.id, email: me.email, full_name: me.full_name, is_admin: me.is_admin });
+    setStoredUser({ id: me.id, username: me.username, full_name: me.full_name, is_admin: me.is_admin });
     const tags = getProfile()?.tags;
     setProfile(tags ? { ...me.profile, tags } : me.profile);
   } catch {}
 }
 
 async function boot() {
-  if (hasSession()) {
-    if (getStoredUser()) void refreshMe();
-    else await refreshMe();
+  let created = false;
+  try {
+    created = await ensureSession();
+  } catch {}
+  const profile = getProfile();
+  const emptyProfile = (profile?.resume_status ?? "none") === "none" && !profile?.target_title;
+  if (created && emptyProfile) {
+    // Новый посетитель с пустым профилем: сначала настройка.
+    const path = normalize(getPathname());
+    if (path === "/" || path === "/feed") {
+      navigate("/onboarding");
+      return;
+    }
   }
+  if (!created) void refreshMe();
   route();
 }
 

@@ -1,6 +1,4 @@
 -- +goose Up
-CREATE EXTENSION IF NOT EXISTS vector;
-
 CREATE TABLE users (
     id            bigserial PRIMARY KEY,
     email         text        NOT NULL,

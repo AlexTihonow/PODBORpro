@@ -1,6 +1,5 @@
-import { navigate, withBase } from "../core/router.js";
-import { getStoredUser, resetSession } from "../core/session.js";
-import { esc, icon, initial, logo } from "./components.js";
+import { withBase } from "../core/router.js";
+import { icon, logo } from "./components.js";
 
 const NAV_ITEMS = [
   { id: "feed", to: "/feed", label: "Лента", icon: "feed" },
@@ -10,8 +9,6 @@ const NAV_ITEMS = [
 
 export function mountShell(active, content) {
   const root = document.getElementById("root");
-  const user = getStoredUser() ?? { full_name: "Соискатель" };
-
   root.innerHTML = `
     <div class="app">
       <header class="app-header">
@@ -26,25 +23,11 @@ export function mountShell(active, content) {
               ).join("")}
             </nav>
           </div>
-          <div class="header-right">
-            <div class="user-pill" title="${esc(user.full_name)}">
-              <span class="avatar avatar--sm">${esc(initial(user.full_name))}</span>
-              <span class="user-pill__name">${esc(user.full_name)}</span>
-            </div>
-            <button class="btn btn--ghost btn--sm" type="button" data-logout>
-              ${icon("logout")}<span class="btn__label">Выйти</span>
-            </button>
-          </div>
         </div>
       </header>
       <main class="container app-main" id="page">${content}</main>
     </div>
   `;
-
-  root.querySelector("[data-logout]")?.addEventListener("click", () => {
-    resetSession();
-    navigate("/login");
-  });
 
   return document.getElementById("page");
 }

@@ -56,7 +56,7 @@ Table sources {
 
 Table jobs {
   id bigint [pk, increment]
-  kind text [not null, note: 'collect | normalize | embed | parse_resume']
+  kind text [not null, note: 'collect | normalize | parse_resume']
   payload jsonb
   status text [note: 'queued | running | done | failed']
   attempts integer
@@ -127,13 +127,6 @@ Table vacancy_skills {
   indexes { (vacancy_id, skill_id) [pk] }
 }
 
-Table vacancy_vectors {
-  vacancy_id bigint [pk, ref: - vacancies.id]
-  model text [not null, note: 'версия модели векторов']
-  embedding vector(768) [not null]
-  created_at timestamptz
-}
-
 // ---------------------------------------------------------------- портфолио
 
 Table portfolio_items {
@@ -151,13 +144,6 @@ Table portfolio_item_skills {
   item_id bigint [ref: > portfolio_items.id]
   skill_id bigint [ref: > skills.id]
   indexes { (item_id, skill_id) [pk] }
-}
-
-Table portfolio_vectors {
-  item_id bigint [pk, ref: - portfolio_items.id]
-  model text [not null]
-  embedding vector(768) [not null]
-  created_at timestamptz
 }
 
 Table resume_files {

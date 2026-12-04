@@ -67,15 +67,15 @@ func TestShortSecretRejected(t *testing.T) {
 	}
 }
 
-func TestValidateEmail(t *testing.T) {
-	for _, ok := range []string{"ivan@mail.ru", "a.b+c@sub.example.com"} {
-		if err := validateEmail(ok); err != nil {
-			t.Errorf("%q отклонена: %v", ok, err)
+func TestValidateUsername(t *testing.T) {
+	for _, ok := range []string{"ivan", "Ivan_Petrov", "иван.петров", "dev-42", strings.Repeat("я", 32)} {
+		if err := validateUsername(ok); err != nil {
+			t.Errorf("%q отклонён: %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"", "ivan", "ivan@", "@mail.ru", "ivan@mail", "Иван <ivan@mail.ru>", "a b@mail.ru"} {
-		if err := validateEmail(bad); err == nil {
-			t.Errorf("%q принята", bad)
+	for _, bad := range []string{"", "iv", strings.Repeat("a", 33), "ivan petrov", "ivan@mail.ru", "<ivan>", "ivan!"} {
+		if err := validateUsername(bad); err == nil {
+			t.Errorf("%q принят", bad)
 		}
 	}
 }

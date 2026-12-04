@@ -11,7 +11,7 @@ export function renderNotFoundPage() {
       <p class="not-found__text">Такой страницы нет. Возможно, ссылка устарела или в адресе опечатка.</p>
       <div class="not-found__actions">
         <a class="btn btn--primary btn--md" href="${withBase("/feed")}" data-link data-to="/feed">${icon("arrow")} К ленте</a>
-        <a class="btn btn--secondary btn--md" href="${withBase("/login")}" data-link data-to="/login">На страницу входа</a>
+        <a class="btn btn--secondary btn--md" href="${withBase("/onboarding")}" data-link data-to="/onboarding">К настройке</a>
       </div>
     </div>
   </div>`);

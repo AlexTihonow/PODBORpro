@@ -108,7 +108,7 @@
   <div class="layer-name">ПО ЗАПРОСУ ПОЛЬЗОВАТЕЛЯ</div>
   <div class="layer" style="grid-template-columns: repeat(5, 1fr)">
     <div class="cell"><div class="ttl">Вакансии<span class="st no">С-5</span><span class="who r-jr">СМ</span></div><div class="pkg">internal/vacancies</div><div class="sub">поиск, фильтры, страницы</div></div>
-    <div class="cell"><div class="ttl">Лента и оценка<span class="st no">С-9</span></div><div class="pkg">internal/feed</div><div class="sub">фильтры + 100 ближайших (pgvector) -> формула -> 20; веса config/scoring.json <span class="who r-ml">М</span></div></div>
+    <div class="cell"><div class="ttl">Лента и оценка<span class="st no">С-9</span></div><div class="pkg">internal/feed</div><div class="sub">фильтры + совпадение навыков -> формула -> 20; веса config/scoring.json <span class="who r-ml">М</span></div></div>
     <div class="cell"><div class="ttl">Портфолио<span class="st no">С-6 С-8</span><span class="who r-jr">СМ</span></div><div class="pkg">internal/portfolio</div><div class="sub">резюме в папку, проекты, GitHub (С-7)</div></div>
     <div class="cell"><div class="ttl">Письма<span class="st no">С-10</span></div><div class="pkg">internal/letters</div><div class="sub">черновик, версии, задание, доля правок</div></div>
     <div class="cell"><div class="ttl">Отклики<span class="st no">С-11</span><span class="who r-jr">СМ</span></div><div class="pkg">internal/applications</div><div class="sub">статусы откликов</div></div>
@@ -134,13 +134,13 @@
 <div class="bottom">
   <div>
     <div class="box db">
-      <div class="ttl">PostgreSQL 16 + pgvector<span class="who r-arch">А</span></div>
+      <div class="ttl">PostgreSQL 16<span class="who r-arch">А</span></div>
       <div class="sub">миграции goose: 00001_init, 00002_jobs_and_sources | дальше 00003 (А-4)</div>
       <div class="tg"><h4>Пользователи</h4><div class="tbls"><span class="t ok">users</span><span class="t ok">profiles</span><span class="t no">profile_skills</span></div></div>
       <div class="tg"><h4>Сбор и очередь</h4><div class="tbls"><span class="t ok">sources</span><span class="t ok">collection_runs</span><span class="t ok">vacancy_raw</span><span class="t ok">jobs</span></div></div>
-      <div class="tg"><h4>Вакансии</h4><div class="tbls"><span class="t no">vacancies</span><span class="t no">companies</span><span class="t no">vacancy_skills</span><span class="t no">vacancy_vectors</span></div></div>
+      <div class="tg"><h4>Вакансии</h4><div class="tbls"><span class="t no">vacancies</span><span class="t no">companies</span><span class="t no">vacancy_skills</span></div></div>
       <div class="tg"><h4>Навыки</h4><div class="tbls"><span class="t no">skills</span><span class="t no">skill_aliases</span></div></div>
-      <div class="tg"><h4>Портфолио и письма</h4><div class="tbls"><span class="t no">portfolio_items</span><span class="t no">portfolio_vectors</span><span class="t no">applications</span><span class="t no">letters</span></div></div>
+      <div class="tg"><h4>Портфолио и письма</h4><div class="tbls"><span class="t no">portfolio_items</span><span class="t no">applications</span><span class="t no">letters</span></div></div>
     </div>
     <div class="box files"><div class="ttl" style="font-size:13.5px">Папка с файлами<span class="st no">С-6</span></div><div class="sub">резюме PDF/Word, до 10 МБ</div></div>
   </div>
@@ -150,7 +150,6 @@
       <div class="ttl">Сервис моделей на Python<span class="who r-ml">М</span></div>
       <div class="sub" style="padding:0 6px">ml/ | FastAPI | снаружи недоступен | договор ml/api/openapi.yaml</div>
       <div class="ep">Проверка, что жив <span><code>/health</code><span class="st ok">готово</span></span></div>
-      <div class="ep">Расчёт векторов, e5-base <span><code>/embed</code><span class="st no">М-2</span></span></div>
       <div class="ep">Разбор резюме <span><code>/resume/parse</code><span class="st no">М-3</span></span></div>
       <div class="ep">Составление письма <span><code>/letter</code><span class="st no">М-6</span></span></div>
       <div class="ep">Проверка выдуманного <span><code>внутри /letter</code><span class="st no">М-8</span></span></div>
@@ -169,13 +168,13 @@
 
 <div class="flows">
   <div class="flow"><b>Фоновый поток: от источника до ленты</b>
-    <span class="mono">планировщик -> jobs -> sources -> vacancy_raw (как есть) -> normalize -> vacancies + vacancy_skills -> /embed -> vacancy_vectors</span><br>
+    <span class="mono">планировщик -> jobs -> sources -> vacancy_raw (как есть) -> normalize -> vacancies + vacancy_skills</span><br>
     Нужно для В2: С-4, Т-3, А-4, А-5, М-2.</div>
   <div class="flow"><b>Поток по запросу: от резюме до письма</b>
-    <span class="mono">/portfolio/resume -> папка -> /resume/parse -> /embed -> portfolio_* | /feed -> pgvector + формула | /vacancies/{id}/letters -> /letter -> letters</span><br>
+    <span class="mono">/portfolio/resume -> папка -> /resume/parse -> portfolio_* | /feed -> навыки + формула | /vacancies/{id}/letters -> /letter -> letters</span><br>
     Нужно для В3: С-6, С-9, М-3, М-5. Для В4: С-10, М-6, М-8, К-8.</div>
 </div>
-<div class="note">Готов только вход в систему: сервер, вход, описание интерфейса и клиент на заглушках. Всё, что даёт продукту смысл (данные, векторы, лента, письма), пока не начато - поэтому критический путь сейчас целиком проходит через фоновый поток.</div>
+<div class="note">Готов только вход в систему: сервер, вход, описание интерфейса и клиент на заглушках. Всё, что даёт продукту смысл (данные, лента, письма), пока не начато - поэтому критический путь сейчас целиком проходит через фоновый поток.</div>
 </div>
 </body>
 </html>

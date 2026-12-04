@@ -15,12 +15,12 @@ func (s *Store) GetMe(ctx context.Context, userID int64) (api.Me, error) {
 	var skillNames []string
 	p := &m.Profile
 	err := s.db.QueryRow(ctx,
-		`SELECT u.id, u.email, u.full_name, u.is_admin,
+		`SELECT u.id, u.username, u.full_name, u.is_admin,
 		        p.target_title, p.target_grade, p.cities, p.work_formats, p.salary_from, p.tone, p.resume_status,
 		        p.skill_names
 		   FROM users u JOIN profiles p ON p.user_id = u.id
 		  WHERE u.id = $1`, userID,
-	).Scan(&m.Id, &m.Email, &m.FullName, &m.IsAdmin,
+	).Scan(&m.Id, &m.Username, &m.FullName, &m.IsAdmin,
 		&p.TargetTitle, &p.TargetGrade, &p.Cities, &p.WorkFormats, &p.SalaryFrom, &p.Tone, &p.ResumeStatus,
 		&skillNames)
 	if errors.Is(err, pgx.ErrNoRows) {

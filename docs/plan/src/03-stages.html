@@ -56,7 +56,7 @@ td:first-child { width: 42%; font-weight: 600; }
   <span class="c part"><b>С-4</b>Очередь</span><span class="to">-></span>
   <span class="c part"><b>Т-3</b>Сборщик HH</span><span class="to">-></span>
   <span class="c todo"><b>А-5</b>Приведение</span><span class="to">-></span>
-  <span class="c part"><b>М-2</b>Векторы</span><span class="to">-></span>
+  <span class="c part"><b>М-2</b>Модели</span><span class="to">-></span>
   <span class="c ms">В2 01.11</span><span class="to">-></span>
   <span class="c todo"><b>М-4</b>Разметка</span><span class="to">-></span>
   <span class="c todo"><b>М-5</b>Формула</span><span class="to">-></span>
@@ -77,11 +77,11 @@ td:first-child { width: 42%; font-weight: 600; }
   <div class="stage now">
     <div class="sh"><div class="k">ЭТАП 0 | НЕДЕЛЯ 4 | СЕЙЧАС</div><div class="n">Запустить критический путь</div><div class="g">20.10 - 25.10<br>Первые настоящие вакансии в базе</div></div>
     <div class="roles">
-      <div class="role"><span class="rn r-arch">АРХИТЕКТОР</span><span class="crit">А-4</span> миграция 00003: вакансии, навыки, векторы с версией модели | <b>А-9</b> демонстрационный набор</div>
+      <div class="role"><span class="rn r-arch">АРХИТЕКТОР</span><span class="crit">А-4</span> миграция 00003: вакансии, навыки | <b>А-9</b> демонстрационный набор</div>
       <div class="role"><span class="rn r-back">СЕРВЕРНАЯ</span><span class="crit">С-4</span> обработчик очереди, SKIP LOCKED, повторы, планировщик | <b>С-16</b> порядок в репозитории</div>
       <div class="role"><span class="rn r-jr">МЛАДШИЙ БЭКЕНД</span><b>СМ-1</b> запуск у себя, разбор кода, тесты store и auth</div>
       <div class="role"><span class="rn r-qa">ТЕСТИРОВАНИЕ</span><span class="crit">Т-3</span> сборщик HH на Go через api.hh.ru, ответы в vacancy_raw как есть</div>
-      <div class="role"><span class="rn r-ml">МО</span><b>М-1</b> отчёт по моделям | <span class="crit">М-2</span> /embed, e5-base, пачки по 64</div>
+      <div class="role"><span class="rn r-ml">МО</span><b>М-1</b> отчёт по моделям | <span class="crit">М-2</span> классификация вакансий (ruBERT)</div>
       <div class="role"><span class="rn r-front">КЛИЕНТ</span><b>К-13</b> вход и профиль на настоящем сервере</div>
     </div>
     <div class="chk"><span class="k">ГОТОВО, КОГДА</span>в базе >= 1000 сырых вакансий HH; /health отдаёт dim = 768</div>
@@ -164,7 +164,6 @@ td:first-child { width: 42%; font-weight: 600; }
   <div class="panel"><h2>Главные риски</h2>
     <table>
       <tr><td>HH: частота запросов, предел 2000 на запрос</td><td>дробить по дням и регионам, Retry-After; А-9 как запасные данные</td></tr>
-      <tr><td>Векторы медленно считаются на процессоре</td><td>пачки по 64 в фоне; для защиты хватит 50 тыс.</td></tr>
       <tr><td>Языковая модель недоступна или дорогая</td><td>прослойка, 503 с понятным сообщением, без тихого шаблона</td></tr>
       <tr><td>Перегруз недель 7-8</td><td>младший бэкенд снимает с серверной части вакансии, портфолио и отклики; клиент забирает К-11 раньше</td></tr>
       <tr><td>Утечка чужих данных</td><td>user_id в каждом запросе store/; Т-5 и Т-9 в CI</td></tr>

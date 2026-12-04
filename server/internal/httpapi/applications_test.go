@@ -44,7 +44,7 @@ func boardOf(t *testing.T, items []api.Application) string {
 func TestApplicationsBoard(t *testing.T) {
 	srv := newDBServer(t)
 	token := register(t, srv, ivan)
-	other := register(t, srv, `{"email": "olga@mail.ru", "password": "s3cret-pass", "full_name": "Ольга"}`)
+	other := register(t, srv, `{"username": "olga", "password": "s3cret-pass"}`)
 
 	list := func(t *testing.T, tok string) []api.Application {
 		t.Helper()

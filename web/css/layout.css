@@ -23,12 +23,6 @@
   min-width: 0;
 }
 
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .app-nav {
   display: flex;
   align-items: center;
@@ -62,42 +56,6 @@
 .app-nav__icon {
   width: 17px;
   height: 17px;
-}
-
-.user-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: var(--surface);
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--brand-500), var(--violet));
-  color: #fff;
-  font-weight: 750;
-  flex: none;
-}
-
-.avatar--sm {
-  width: 30px;
-  height: 30px;
-  font-size: 11px;
-}
-
-.user-pill__name {
-  font-size: 13px;
-  font-weight: 650;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .app-main {

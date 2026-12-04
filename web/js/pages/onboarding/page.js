@@ -1,8 +1,8 @@
-import { getMe, listSkillNames, listTagTree, patchMe, skillKey, uploadResume } from "../../api/index.js";
+import { listSkillNames, listTagTree, patchMe, skillKey, uploadResume } from "../../api/index.js";
 import { navigate } from "../../core/router.js";
-import { getProfile, setProfile, setStoredUser } from "../../core/session.js";
+import { getProfile, setProfile } from "../../core/session.js";
 import { mountShell } from "../../ui/shell.js";
-import { alert, esc, icon, initial } from "../../ui/components.js";
+import { alert, esc, icon } from "../../ui/components.js";
 
 const STEPS = ["Резюме", "Навыки", "Должность и условия"];
 const FALLBACK_SKILLS = ["Go", "PostgreSQL", "Docker", "Kubernetes", "Python", "gRPC", "Git", "Redis"];
@@ -66,7 +66,6 @@ export function renderOnboardingPage() {
     const p = state.parsed;
     if (!p) return "Данные из резюме можно будет проверить на следующем шаге";
     const found = [
-      p.full_name && `имя: ${esc(p.full_name)}`,
       p.target_title && `должность: ${esc(p.target_title)}`,
       p.city && `город: ${esc(p.city)}`,
       p.skills?.length && `навыков: ${p.skills.length}`,
@@ -89,21 +88,6 @@ export function renderOnboardingPage() {
     if (p.city) state.cities = p.city;
     if (p.salary_from) state.salaryFrom = String(p.salary_from);
     if (p.work_formats?.length) state.workFormats = new Set(p.work_formats);
-  }
-
-  async function refreshUserName() {
-    try {
-      const me = await getMe();
-      setStoredUser({ id: me.id, email: me.email, full_name: me.full_name, is_admin: me.is_admin });
-      const pill = document.querySelector(".user-pill");
-      if (pill && me.full_name) {
-        pill.title = me.full_name;
-        const nameEl = pill.querySelector(".user-pill__name");
-        const avatar = pill.querySelector(".avatar");
-        if (nameEl) nameEl.textContent = me.full_name;
-        if (avatar) avatar.textContent = initial(me.full_name);
-      }
-    } catch {}
   }
 
   function stepIndicator(current) {
@@ -522,7 +506,6 @@ export function renderOnboardingPage() {
       state.parsed = result?.parsed ?? null;
       state.parseFailed = result?.resume_status === "failed";
       applyParsed(state.parsed);
-      if (state.parsed?.full_name) void refreshUserName();
     } catch (error) {
       if (state.file !== file) return;
       state.error = error?.message || "Не удалось загрузить резюме";

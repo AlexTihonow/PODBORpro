@@ -14,7 +14,7 @@ import (
 var (
 	ErrNotFound = errors.New("store: not found")
 
-	ErrEmailTaken = errors.New("store: email taken")
+	ErrUsernameTaken = errors.New("store: username taken")
 )
 
 const pgUniqueViolation = "23505"
@@ -29,27 +29,27 @@ func (s *Store) Ping(ctx context.Context) error { return s.db.Ping(ctx) }
 
 type User struct {
 	ID           int64
-	Email        string
+	Username     string
 	PasswordHash string
 	FullName     string
 	IsAdmin      bool
 	CreatedAt    time.Time
 }
 
-const userCols = `id, email, password_hash, full_name, is_admin, created_at`
+const userCols = `id, username, password_hash, full_name, is_admin, created_at`
 
 func scanUser(row pgx.Row) (User, error) {
 	var u User
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FullName, &u.IsAdmin, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.FullName, &u.IsAdmin, &u.CreatedAt)
 	return u, err
 }
 
-func (s *Store) CreateUser(ctx context.Context, email, passwordHash, fullName string) (User, error) {
+func (s *Store) CreateUser(ctx context.Context, username, passwordHash, fullName string) (User, error) {
 	var u User
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) (err error) {
 		u, err = scanUser(tx.QueryRow(ctx,
-			`INSERT INTO users (email, password_hash, full_name) VALUES ($1, $2, $3) RETURNING `+userCols,
-			email, passwordHash, fullName))
+			`INSERT INTO users (username, password_hash, full_name) VALUES ($1, $2, $3) RETURNING `+userCols,
+			username, passwordHash, fullName))
 		if err != nil {
 			return err
 		}
@@ -58,7 +58,7 @@ func (s *Store) CreateUser(ctx context.Context, email, passwordHash, fullName st
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
-		return User{}, ErrEmailTaken
+		return User{}, ErrUsernameTaken
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("create user: %w", err)
@@ -66,14 +66,14 @@ func (s *Store) CreateUser(ctx context.Context, email, passwordHash, fullName st
 	return u, nil
 }
 
-func (s *Store) GetUserByEmail(ctx context.Context, email string) (User, error) {
+func (s *Store) GetUserByUsername(ctx context.Context, username string) (User, error) {
 	u, err := scanUser(s.db.QueryRow(ctx,
-		`SELECT `+userCols+` FROM users WHERE lower(email) = lower($1)`, email))
+		`SELECT `+userCols+` FROM users WHERE lower(username) = lower($1)`, username))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
 	if err != nil {
-		return User{}, fmt.Errorf("get user by email: %w", err)
+		return User{}, fmt.Errorf("get user by username: %w", err)
 	}
 	return u, nil
 }

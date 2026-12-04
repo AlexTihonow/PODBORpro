@@ -3,9 +3,9 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/mail"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
@@ -17,11 +17,14 @@ const (
 	bcryptCost     = 10
 	minPasswordLen = 8
 
+	minUsernameLen = 3
+	maxUsernameLen = 32
+
 	maxPasswordBytes = 72
 )
 
 var (
-	ErrEmailTaken         = errors.New("auth: email taken")
+	ErrUsernameTaken      = errors.New("auth: username taken")
 	ErrInvalidCredentials = errors.New("auth: invalid credentials")
 
 	ErrAccountNotFound = errors.New("auth: account not found")
@@ -48,24 +51,23 @@ func NewService(s *store.Store, t *Tokens) *Service {
 	return &Service{store: s, tokens: t}
 }
 
-func (s *Service) Register(ctx context.Context, email, password, fullName string) (Session, error) {
-	email, fullName = normalizeEmail(email), strings.TrimSpace(fullName)
-	if err := validateEmail(email); err != nil {
+// Register создаёт пользователя. Логин сохраняется как введён и сразу
+// становится отображаемым именем - его видно в шапке приложения.
+func (s *Service) Register(ctx context.Context, username, password string) (Session, error) {
+	username = strings.TrimSpace(username)
+	if err := validateUsername(username); err != nil {
 		return Session{}, err
 	}
 	if err := validatePassword(password); err != nil {
 		return Session{}, err
 	}
-	if fullName == "" {
-		fullName = DefaultFullName
-	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
 		return Session{}, err
 	}
-	u, err := s.store.CreateUser(ctx, email, string(hash), fullName)
-	if errors.Is(err, store.ErrEmailTaken) {
-		return Session{}, ErrEmailTaken
+	u, err := s.store.CreateUser(ctx, username, string(hash), username)
+	if errors.Is(err, store.ErrUsernameTaken) {
+		return Session{}, ErrUsernameTaken
 	}
 	if err != nil {
 		return Session{}, err
@@ -73,8 +75,8 @@ func (s *Service) Register(ctx context.Context, email, password, fullName string
 	return s.session(u)
 }
 
-func (s *Service) Login(ctx context.Context, email, password string) (Session, error) {
-	u, err := s.store.GetUserByEmail(ctx, normalizeEmail(email))
+func (s *Service) Login(ctx context.Context, username, password string) (Session, error) {
+	u, err := s.store.GetUserByUsername(ctx, strings.TrimSpace(username))
 	if errors.Is(err, store.ErrNotFound) {
 		return Session{}, ErrAccountNotFound
 	}
@@ -92,15 +94,15 @@ func (s *Service) session(u store.User) (Session, error) {
 	return Session{User: u, Token: tok, ExpiresAt: exp}, err
 }
 
-func normalizeEmail(email string) string {
-	return strings.ToLower(strings.TrimSpace(email))
-}
-
-func validateEmail(email string) error {
-	addr, err := mail.ParseAddress(email)
-
-	if err != nil || addr.Address != email || !strings.Contains(email[strings.LastIndex(email, "@")+1:], ".") {
-		return &ValidationError{"Неверный формат почты"}
+func validateUsername(username string) error {
+	n := utf8.RuneCountInString(username)
+	if n < minUsernameLen || n > maxUsernameLen {
+		return &ValidationError{"Логин должен быть от 3 до 32 символов"}
+	}
+	for _, r := range username {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '.' && r != '-' {
+			return &ValidationError{"В логине можно использовать только буквы, цифры, _ . -"}
+		}
 	}
 	return nil
 }

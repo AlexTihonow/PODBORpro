@@ -29,24 +29,6 @@
 }
 
 @media (max-width: 900px) {
-  .auth-shell {
-    grid-template-columns: 1fr;
-    min-height: auto;
-    max-width: 540px;
-  }
-
-  .auth-brand {
-    display: none;
-  }
-
-  .auth-card {
-    padding: 38px 30px;
-  }
-
-  .auth-card__logo {
-    display: block;
-  }
-
   .editor {
     grid-template-columns: 1fr;
   }
@@ -75,18 +57,6 @@
 
   .app-nav__link {
     padding: 9px;
-  }
-
-  .user-pill__name {
-    display: none;
-  }
-
-  .user-pill {
-    padding: 4px;
-  }
-
-  .header-right .btn__label {
-    display: none;
   }
 
   .app-main {
@@ -156,18 +126,6 @@
 @media (max-width: 620px) {
   .board {
     grid-template-columns: 1fr;
-  }
-
-  .auth-page {
-    padding: 14px;
-  }
-
-  .auth-shell {
-    border-radius: 24px;
-  }
-
-  .auth-card {
-    padding: 30px 22px;
   }
 
   .page-hero {
