@@ -62,7 +62,6 @@ jobs:
         working-directory: scraper
     env:
       LOG_LEVEL: ${{ inputs.log_level }}
-      LAYA_URL: ${{ vars.LAYA_URL }}
       PODBOR_URL: ${{ vars.PODBOR_URL }}
       IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
     steps:

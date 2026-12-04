@@ -141,7 +141,9 @@ def per_class(Y, P, labels):
     prec = np.where(tp + fp > 0, tp / np.maximum(tp + fp, 1), 0.0)
     rec = np.where(tp + fn > 0, tp / np.maximum(tp + fn, 1), 0.0)
     return [
-        {"label": l, "support": int(Y[:, i].sum()), "precision": float(prec[i]),
+        {"label": l, "support": int(Y[:, i].sum()),
+         "tp": int(tp[i]), "fp": int(fp[i]), "fn": int(fn[i]),
+         "precision": float(prec[i]),
          "recall": float(rec[i]), "f1": float(f1[i])}
         for i, l in enumerate(labels)
     ]
@@ -264,9 +266,9 @@ def render_md(report):
                 f"- Δ точность «не IT» = {d['delta_non_it_accuracy']:+.3f}, 95% ДИ [{d['delta_non_it_accuracy_ci95'][0]:+.3f}; {d['delta_non_it_accuracy_ci95'][1]:+.3f}]",
                 f"- Правило 9.2 (macro-F1 выше и «не IT» не хуже): **{'выполнено' if d['rule_9_2_passed'] else 'не выполнено'}**"]
     first = next(iter(s))
-    out += ["", f"## F1 по классам ({first})", "", "| Метка | примеров в test | precision | recall | F1 |", "|---|---|---|---|---|"]
+    out += ["", f"## F1 по классам ({first})", "", "| Метка | примеров в test | TP | FP | FN | precision | recall | F1 |", "|---|---|---|---|---|---|---|---|"]
     for r in s[first]["per_class"]:
-        out.append(f"| {r['label']} | {r['support']} | {r['precision']:.2f} | {r['recall']:.2f} | {r['f1']:.2f} |")
+        out.append(f"| {r['label']} | {r['support']} | {r['tp']} | {r['fp']} | {r['fn']} | {r['precision']:.2f} | {r['recall']:.2f} | {r['f1']:.2f} |")
     return "\n".join(out)
 
 

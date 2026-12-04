@@ -15,24 +15,14 @@ services:
       timeout: 3s
       retries: 20
 
-  ml:
-    build: ./ml
-    expose:
-      - "8000"
-    volumes:
-      - laya:/models
-
   server:
     build: ./server
     depends_on:
       db:
         condition: service_healthy
-      ml:
-        condition: service_started
     environment:
       DATABASE_URL: postgres://podbor:podbor@db:5432/podbor?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      ML_URL: http://ml:8000
       # Ключ Z.AI берётся из файла .env рядом с этим файлом (он в .gitignore).
       # Сюда значение не вписывать.
       ZAI_API_KEY: ${ZAI_API_KEY:-}
@@ -47,4 +37,3 @@ services:
 
 volumes:
   pgdata:
-  laya:

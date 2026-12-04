@@ -1,7 +1,6 @@
 package config
 
 import (
-	"cmp"
 	"fmt"
 	"net/url"
 	"os"
@@ -20,7 +19,6 @@ type Config struct {
 	Sources          []Source             `yaml:"sources"`
 	BootstrapQueries map[string]Bootstrap `yaml:"bootstrap_queries"`
 
-	LayaURL     string `yaml:"-"`
 	PodborURL   string `yaml:"-"`
 	ImportToken string `yaml:"-"`
 }
@@ -112,7 +110,6 @@ func Load(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: источник %s: render должен быть http или browser", path, s.Code)
 		}
 	}
-	c.LayaURL = strings.TrimRight(cmp.Or(os.Getenv("LAYA_URL"), "http://localhost:8000"), "/")
 	c.PodborURL = strings.TrimRight(os.Getenv("PODBOR_URL"), "/")
 	c.ImportToken = os.Getenv("IMPORT_TOKEN")
 	return c, nil

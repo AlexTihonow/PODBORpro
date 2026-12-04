@@ -157,7 +157,7 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 		return err
 	}
 	log.Info("запуск", "command", cmd, "profile", f.profile, "data", f.dataDir, "limit", f.limit,
-		"laya", cfg.LayaURL, "push", cfg.PodborURL != "")
+		"push", cfg.PodborURL != "")
 	a := &app{f: f, cfg: cfg, st: st, log: log, start: time.Now().UTC(), bootstrap: f.profile == "bootstrap"}
 	if (cmd == "fetch" || cmd == "all") && f.labelPath != "" {
 		a.watchLabelset()
@@ -179,7 +179,7 @@ func run(ctx context.Context, cmd string, f flags, log *slog.Logger) error {
 		return a.collected(ctx)
 	case "tag":
 		defer logx.Group("tag")()
-		_, err := tag.Run(ctx, st, tag.NewClient(cfg.LayaURL), log)
+		_, err := tag.Run(ctx, st, log)
 		return err
 	case "push":
 		defer logx.Group("push")()
@@ -429,7 +429,7 @@ func (a *app) stageFetch(ctx context.Context) {
 func (a *app) tagAndPush(ctx context.Context) error {
 	a.tagPushMu.Lock()
 	defer a.tagPushMu.Unlock()
-	if _, err := tag.Run(ctx, a.st, tag.NewClient(a.cfg.LayaURL), a.log); err != nil {
+	if _, err := tag.Run(ctx, a.st, a.log); err != nil {
 		a.log.Warn("разметка не удалась, вакансии уйдут без тегов", "err", err)
 	}
 	if a.cfg.PodborURL == "" {

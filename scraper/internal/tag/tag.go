@@ -1,167 +1,107 @@
+// Package tag размечает собранные вакансии правилами (internal/rules).
 package tag
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
+	"runtime"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/data"
+	"github.com/AlexTihonow/PODBORpro/scraper/internal/rules"
 	"github.com/AlexTihonow/PODBORpro/scraper/internal/sources"
 )
 
 const (
-	BatchSize = 8
+	// ChunkSize — сколько вакансий размечается между сохранениями хранилища.
+	ChunkSize = 100
 	MaxText   = 2400
 )
-
-type Item struct {
-	ID            string   `json:"id"`
-	Title         string   `json:"title"`
-	Text          string   `json:"text"`
-	Experience    string   `json:"experience,omitempty"`
-	WorkFormatRaw string   `json:"work_format_raw,omitempty"`
-	Skills        []string `json:"skills,omitempty"`
-}
-
-type request struct {
-	Items []Item `json:"items"`
-}
-
-type response struct {
-	Model string `json:"model"`
-	Items []struct {
-		ID          string                     `json:"id"`
-		Answers     map[string]json.RawMessage `json:"answers"`
-		NeedsReview *bool                      `json:"needs_review"`
-	} `json:"items"`
-}
-
-type Client struct {
-	URL  string
-	HTTP *http.Client
-}
-
-func NewClient(url string) *Client {
-	return &Client{URL: strings.TrimRight(url, "/"), HTTP: &http.Client{Timeout: 15 * time.Minute}}
-}
-
-func (c *Client) classify(ctx context.Context, items []Item) (*response, error) {
-	body, err := json.Marshal(request{Items: items})
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL+"/classify", bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := c.HTTP.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("ml недоступен: %w", err)
-	}
-	defer resp.Body.Close()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("ml: ответ %d", resp.StatusCode)
-	}
-	var r response
-	if err := json.Unmarshal(b, &r); err != nil {
-		return nil, fmt.Errorf("ml: %w", err)
-	}
-	if r.Model == "" {
-		return nil, fmt.Errorf("ml: в ответе нет model")
-	}
-	return &r, nil
-}
 
 type Stats struct {
 	Pending int
 	Tagged  int
-	Missing int
 }
 
-func Run(ctx context.Context, st *data.Store, c *Client, log *slog.Logger) (Stats, error) {
-	pending := st.Vacancies(sources.Vacancy.NeedsTagging)
-	s := Stats{Pending: len(pending)}
-	if len(pending) > 0 {
-		log.Info("разметка в ml", "pending", len(pending), "url", c.URL)
+// pending: вакансия ещё не размечена, её текст изменился или её разметили не
+// текущей версией правил (например, старой моделью).
+func pending(v sources.Vacancy) bool {
+	return v.NeedsTagging() || *v.TaggedWith != rules.Version
+}
+
+func Run(ctx context.Context, st *data.Store, log *slog.Logger) (Stats, error) {
+	todo := st.Vacancies(pending)
+	s := Stats{Pending: len(todo)}
+	if len(todo) > 0 {
+		log.Info("разметка правилами", "pending", len(todo), "rules", rules.Version)
 	}
-	defer func() {
-		log.Info("разметка", "pending", s.Pending, "tagged", s.Tagged, "missing", s.Missing)
-	}()
-	for start := 0; start < len(pending); start += BatchSize {
-		batch := pending[start:min(start+BatchSize, len(pending))]
-		items := make([]Item, len(batch))
-		byID := make(map[string]sources.Vacancy, len(batch))
-		for i, v := range batch {
-			items[i] = Item{
-				ID:            v.Key(),
-				Title:         v.Title,
-				Text:          Text(v),
-				Experience:    v.Experience,
-				WorkFormatRaw: v.WorkFormatRaw,
-				Skills:        v.SkillsRaw,
-			}
-			byID[v.Key()] = v
-		}
-		started := time.Now()
-		r, err := c.classify(ctx, items)
-		if err != nil {
+	defer func() { log.Info("разметка", "pending", s.Pending, "tagged", s.Tagged) }()
+
+	for start := 0; start < len(todo); start += ChunkSize {
+		if err := ctx.Err(); err != nil {
 			return s, err
 		}
-		answers := map[string]int{}
-		for i, it := range r.Items {
-			answers[it.ID] = i
+		chunk := todo[start:min(start+ChunkSize, len(todo))]
+		started := time.Now()
+		results := classifyAll(chunk)
+		keys := make([]string, len(chunk))
+		byKey := make(map[string]rules.Result, len(chunk))
+		for i, v := range chunk {
+			keys[i] = v.Key()
+			byKey[v.Key()] = results[i]
 		}
-		var keys []string
-		for _, it := range items {
-			if _, ok := answers[it.ID]; ok {
-				keys = append(keys, it.ID)
-			} else {
-				s.Missing++
-			}
-		}
-		err = st.UpdateVacancies(keys, func(v *sources.Vacancy) {
-			it := r.Items[answers[v.Key()]]
-			v.Tags, v.Labels = decode(it.Answers)
-			v.NeedsReview = it.NeedsReview
-			model := r.Model
-			v.TaggedWith, v.TaggedHash = &model, v.ContentHash
+		err := st.UpdateVacancies(keys, func(v *sources.Vacancy) {
+			r := byKey[v.Key()]
+			review := r.NeedsReview
+			version := rules.Version
+			v.Tags, v.Labels, v.NeedsReview = r.Tags, r.Labels, &review
+			v.TaggedWith, v.TaggedHash = &version, v.ContentHash
 		})
 		if err != nil {
 			return s, err
 		}
-		s.Tagged += len(keys)
-		log.Info("пакет размечен", "done", start+len(batch), "of", len(pending), "tagged", len(keys),
-			"model", r.Model, "took", time.Since(started).Round(time.Millisecond).String())
+		s.Tagged += len(chunk)
+		log.Info("пачка размечена", "done", start+len(chunk), "of", len(todo),
+			"took", time.Since(started).Round(time.Millisecond).String())
 	}
 	return s, nil
 }
 
-func decode(answers map[string]json.RawMessage) ([]sources.Tag, map[string]sources.Label) {
-	var tags []sources.Tag
-	labels := map[string]sources.Label{}
-	for k, raw := range answers {
-		if k == "tags" {
-			_ = json.Unmarshal(raw, &tags)
-			continue
-		}
-		var l sources.Label
-		if json.Unmarshal(raw, &l) == nil {
-			labels[k] = l
-		}
+// classifyAll размечает вакансии параллельно на всех ядрах; порядок ответов
+// совпадает с порядком вакансий.
+func classifyAll(vs []sources.Vacancy) []rules.Result {
+	out := make([]rules.Result, len(vs))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(vs)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				out[i] = rules.Classify(Input(vs[i]))
+			}
+		}()
 	}
-	return tags, labels
+	for i := range vs {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	return out
+}
+
+// Input — то, что правила видят в вакансии.
+func Input(v sources.Vacancy) rules.Item {
+	return rules.Item{
+		Title:         v.Title,
+		Text:          Text(v),
+		Experience:    v.Experience,
+		WorkFormatRaw: v.WorkFormatRaw,
+		Skills:        v.SkillsRaw,
+	}
 }
 
 var (

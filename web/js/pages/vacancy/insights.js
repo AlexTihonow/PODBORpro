@@ -17,8 +17,8 @@ export function mlInsights(vacancy) {
   return `<section class="card score-breakdown">
     <div class="section-heading">
       <div>
-        <h2 class="card-title">Разметка модели</h2>
-        <p class="section-heading__hint">Laya multilingual: направление, уровень и условия</p>
+        <h2 class="card-title">Автоматическая разметка</h2>
+        <p class="section-heading__hint">Правила: направление, уровень и условия</p>
       </div>
       ${vacancy.needs_review ? badge("Нужна проверка", "warning") : badge("Уверенно", "success")}
     </div>

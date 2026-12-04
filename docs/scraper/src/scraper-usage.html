@@ -40,7 +40,7 @@ td:first-child { white-space: nowrap; }
 <div class="kicker">PODBORpro · scraper/ · октябрь 2026</div>
 <h1>Сборщик вакансий: как пользоваться</h1>
 <p class="lead">Отдельная программа на Go: находит вакансии на hh.ru и Хабр Карьере, разбирает страницы,
-размечает их сервисом ml (Laya) и отправляет на сервер. Устройство и решения — в <code>docs/scraper/scraper-design.md</code>.</p>
+размечает их правилами (<code>internal/rules</code>) и отправляет на сервер. Устройство и решения — в <code>docs/scraper/scraper-design.md</code>.</p>
 
 <h2><span class="n">01</span>Четыре этапа</h2>
 <p>Каждый этап читает файл предыдущего и пишет свой, поэтому любой этап можно запустить отдельно
@@ -48,7 +48,7 @@ td:first-child { white-space: nowrap; }
 <div class="stages">
   <div class="st"><b>links</b><span>Обходит выдачу и собирает только ссылки на вакансии</span><div class="out">data/links.json</div></div>
   <div class="st"><b>fetch</b><span>Скачивает и разбирает страницы; HTML удаляется сразу после разбора</span><div class="out">data/vacancies.json</div></div>
-  <div class="st"><b>tag</b><span>Теги, грейд, формат работы от Laya, пакеты по 32</span><div class="out">data/vacancies.json</div></div>
+  <div class="st"><b>tag</b><span>Теги, грейд, формат работы по правилам, прямо в программе</span><div class="out">data/vacancies.json</div></div>
   <div class="st"><b>push</b><span>Отправляет на сервер только новые и изменённые, пакеты по 100</span><div class="out">сервер на хостинге</div></div>
 </div>
 
@@ -56,7 +56,6 @@ td:first-child { white-space: nowrap; }
 <ul>
   <li><b>Go 1.26</b> — версия из <code>scraper/go.mod</code>. Зависимости скачаются сами при первом запуске.</li>
   <li><b>Chrome</b> — только для флага <code>-browser</code> или источников с <code>render: browser</code>.</li>
-  <li><b>Сервис ml</b> с адресом <code>POST /classify</code> — для этапа <code>tag</code>. Без него вакансии уходят без тегов.</li>
   <li><b>Адрес импорта на сервере</b> и токен — для этапа <code>push</code>.</li>
 </ul>
 
@@ -69,8 +68,7 @@ go run ./cmd/scraper fetch -limit 20     # скачать и разобрать 
 Подробности ошибок — в <code>data/errors.json</code>.</p>
 
 <h3>Все этапы подряд</h3>
-<pre><code>export LAYA_URL=http://localhost:8000          # сервис ml
-export PODBOR_URL=https://podbor.example.com    # сервер
+<pre><code>export PODBOR_URL=https://podbor.example.com    # сервер
 export IMPORT_TOKEN=...                         # токен адреса импорта
 go run ./cmd/scraper all</code></pre>
 
@@ -120,7 +118,6 @@ sources:
 <h3>Переменные окружения</h3>
 <table>
   <tr><th>Переменная</th><th>Для чего</th></tr>
-  <tr><td><code>LAYA_URL</code></td><td>Адрес сервиса ml, по умолчанию <code>http://localhost:8000</code> (этап <code>tag</code>).</td></tr>
   <tr><td><code>PODBOR_URL</code></td><td>Адрес сервера (этап <code>push</code>).</td></tr>
   <tr><td><code>IMPORT_TOKEN</code></td><td>Токен адреса <code>POST /api/v1/internal/vacancies/import</code>.</td></tr>
 </table>
@@ -130,7 +127,7 @@ sources:
 <table>
   <tr><th>Файл</th><th>Что в нём</th></tr>
   <tr><td><code>links.json</code></td><td>Ссылки: источник, номер, адрес, когда найдена, когда скачана (<code>fetched_at</code>).</td></tr>
-  <tr><td><code>vacancies.json</code></td><td>Разобранные вакансии; теги Laya; отметки о разметке (<code>tagged_with</code>) и отправке (<code>pushed_hash</code>).</td></tr>
+  <tr><td><code>vacancies.json</code></td><td>Разобранные вакансии; теги правил; отметки о разметке (<code>tagged_with</code>) и отправке (<code>pushed_hash</code>).</td></tr>
   <tr><td><code>errors.json</code></td><td>Последние 2000 ошибок: этап, источник, адрес, причина.</td></tr>
   <tr><td><code>sites.json</code></td><td>Счётчик блокировок по сайтам и до какого времени сайт пропускается.</td></tr>
   <tr><td><code>html/</code></td><td>Скачанные, но ещё не разобранные страницы. Обычно пусто.</td></tr>
@@ -144,9 +141,7 @@ sources:
 <h2><span class="n">07</span>Первый сбор на своей машине</h2>
 <p>Основную массу вакансий собираем один раз на своём компьютере: это ночь работы, а у Actions лимит времени.
 С домашнего адреса сайты реже показывают проверку «не робот», а если покажут — вы рядом.</p>
-<pre><code>docker compose --profile ml up -d ml     # сервис ml (когда появится /classify)
-cd scraper
-export LAYA_URL=http://localhost:8000
+<pre><code>cd scraper
 export PODBOR_URL=https://podbor.example.com
 export IMPORT_TOKEN=...
 go run ./cmd/scraper all -profile bootstrap -browser</code></pre>
@@ -185,7 +180,7 @@ go run ./cmd/scraper all -profile bootstrap -browser</code></pre>
   <tr><td>reason=rate_limited</td><td>Сайт ответил 429/503. Сборщик подождал <code>Retry-After</code> (или 10 минут) и остановил сайт. Следующий запуск продолжит.</td></tr>
   <tr><td>«адрес запрещён в robots.txt»</td><td>Запрос из <code>sources.yaml</code> нарушает правила сайта. Заменить на разрешённый адрес (для hh.ru — без «?»).</td></tr>
   <tr><td>растёт <code>failed</code>, файлы в <code>html/failed/</code></td><td>Сайт поменял вёрстку. Открыть страницу из <code>failed/</code>, поправить разбор в <code>internal/sources/&lt;код&gt;/</code>, затем <code>fetch -retry-failed</code>.</td></tr>
-  <tr><td>«разметка не удалась, вакансии уйдут без тегов»</td><td>Сервис ml недоступен. Вакансии отправлены без тегов; теги появятся при следующем запуске.</td></tr>
+  <tr><td>«разметка не удалась, вакансии уйдут без тегов»</td><td>Не удалось сохранить разметку (например, прерван запуск или нет места на диске). Вакансии отправлены без тегов; теги появятся при следующем запуске.</td></tr>
   <tr><td>«не заданы PODBOR_URL и IMPORT_TOKEN»</td><td>Задать переменные окружения или секреты Actions.</td></tr>
   <tr><td>«не собрался ни один сайт», код выхода 1</td><td>Все сайты заблокированы или пропущены. Посмотреть <code>data/sites.json</code> и <code>data/errors.json</code>.</td></tr>
 </table>
