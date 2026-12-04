@@ -156,7 +156,7 @@ func TestConfigFromEnv(t *testing.T) {
 	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 
 	cfg, err := ConfigFromEnv(env(nil))
-	if err != nil || cfg.Enabled() || cfg.BaseURL != DefaultBaseURL || cfg.Model != DefaultModel || cfg.Timeout != DefaultTimeout {
+	if err != nil || cfg.APIKey != DefaultAPIKey || cfg.BaseURL != DefaultBaseURL || cfg.Model != DefaultModel || cfg.Timeout != DefaultTimeout {
 		t.Fatalf("по умолчанию: %+v %v", cfg, err)
 	}
 	cfg, err = ConfigFromEnv(env(map[string]string{

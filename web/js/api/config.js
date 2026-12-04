@@ -2,6 +2,8 @@ export const CONFIG = {
   apiBase: "/api/v1",
   useStubs: null,
   stubDelay: 420,
+  // Прокси к Z.AI на Cloudflare Workers (код в proxy/worker.js): сервера на GitHub Pages нет.
+  letterProxy: "https://podbor-letters.podborpro.workers.dev",
   ...(window.PODBOR_CONFIG ?? {}),
 };
 

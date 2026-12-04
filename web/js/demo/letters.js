@@ -1,5 +1,6 @@
 import { notFound } from "../api/error.js";
 import { findVacancy, skillKey } from "./catalog.js";
+import { CONFIG } from "../api/config.js";
 import { clone, nowIso } from "./util.js";
 
 const UNVERIFIED_CLAIMS = ["Kubernetes", "запускал кластеры в продакшене", "руководил командой"];
@@ -65,8 +66,22 @@ export function patchLetter(id, body) {
 }
 
 export async function generateCoverLetter(vacancyId, profile) {
-  const vacancy = await findVacancy(vacancyId);
-  return { cover_letter: honestDraft(vacancy, profile ?? {}) };
+  const { prompt } = await coverLetterPrompt(vacancyId, profile);
+  let response;
+  try {
+    response = await fetch(CONFIG.letterProxy, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+  } catch {
+    throw Object.assign(new Error("Модель не ответила, попробуйте ещё раз."), { status: 502 });
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.cover_letter) {
+    throw Object.assign(new Error(data.error || "Модель не ответила, попробуйте ещё раз."), { status: response.ok ? 502 : response.status });
+  }
+  return { cover_letter: data.cover_letter };
 }
 
 export async function coverLetterPrompt(vacancyId, profile) {
@@ -108,23 +123,6 @@ export async function coverLetterPrompt(vacancyId, profile) {
   return { prompt };
 }
 
-function honestDraft(vacancy, profile) {
-  const own = (profile.skills ?? []).map((skill) => skill.name);
-  const matched = vacancy.skills
-    .map((skill) => skill.name)
-    .filter((name) => own.some((mine) => mine.toLowerCase() === name.toLowerCase()));
-  const role = profile.target_title ? ` Я ищу работу на позиции '${profile.target_title}'.` : "";
-  const stack =
-    matched.length > 0
-      ? `В вашем стеке мне близки ${matched.slice(0, 5).join(", ")} - с ними я уже работал и готов рассказать о задачах подробнее.`
-      : "Готов подробно рассказать о своём опыте и о том, как могу быть полезен команде.";
-  return [
-    "Здравствуйте!",
-    `Меня заинтересовала вакансия '${vacancy.title}' в компании ${vacancy.company}.${role}`,
-    stack,
-    "Буду рад обсудить задачи команды на собеседовании. Спасибо, что рассмотрели мой отклик!",
-  ].join("\n\n");
-}
 
 function entry(id) {
   const found = letters.get(Number(id));

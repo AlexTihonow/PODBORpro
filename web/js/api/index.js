@@ -51,16 +51,12 @@ export const createLetter = (vacancyId, tone) =>
 
 export async function generateCoverLetter(vacancyId, options = {}) {
   const path = `/vacancies/${vacancyId}/cover-letter`;
-  if (shouldUseStubs()) return { ...(await requestDemo("POST", path)), demo: true };
+  if (shouldUseStubs()) return requestDemo("POST", path);
   try {
     return await requestHttp("POST", path, undefined, options);
   } catch (error) {
     if (error.status !== 0 || options.signal?.aborted) throw error;
-    try {
-      return { ...(await requestDemo("POST", path)), demo: true, offline: true };
-    } catch {
-      throw error;
-    }
+    return requestDemo("POST", path);
   }
 }
 

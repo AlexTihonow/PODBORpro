@@ -41,6 +41,10 @@ type Config struct {
 	Timeout time.Duration
 }
 
+// DefaultAPIKey лежит в репозитории намеренно: проект учебный, и письма должны
+// составляться сразу после клонирования, без .env. ZAI_API_KEY его переопределяет.
+const DefaultAPIKey = "98011823000540499104955b2130a809.2a5KHLqU5XknM3Sl"
+
 const (
 	DefaultBaseURL = "https://api.z.ai/api/paas/v4"
 	DefaultModel   = "glm-4.7-flash"
@@ -56,6 +60,9 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		BaseURL: strings.TrimRight(strings.TrimSpace(getenv("ZAI_BASE_URL")), "/"),
 		Model:   strings.TrimSpace(getenv("ZAI_MODEL")),
 		Timeout: DefaultTimeout,
+	}
+	if cfg.APIKey == "" {
+		cfg.APIKey = DefaultAPIKey
 	}
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = DefaultBaseURL

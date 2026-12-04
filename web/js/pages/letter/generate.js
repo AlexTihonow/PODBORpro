@@ -82,12 +82,8 @@ export async function renderCoverLetterPage(vacancyId, isCurrent) {
 
   function show(next) {
     textarea.value = next.cover_letter ?? "";
-    badge.textContent = next.demo ? "Демо-черновик" : "Черновик";
-    banner.innerHTML = next.offline
-      ? alert("warning", "Сервер недоступен - показан демо-черновик без языковой модели.")
-      : next.demo
-        ? alert("info", "Демо-режим: черновик собран в браузере без языковой модели.")
-        : "";
+    badge.textContent = "Черновик";
+    banner.innerHTML = "";
     refreshCount();
   }
 
