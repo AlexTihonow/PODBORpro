@@ -1,6 +1,63 @@
 {
   "items": [
     {
+      "at": "2026-12-05T13:28:57.00404912Z",
+      "added": 11,
+      "removed": 0,
+      "total": 717,
+      "tags": [
+        {
+          "path": "it/backend/python",
+          "label": "Backend / Python",
+          "count": 3
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 3
+        },
+        {
+          "path": "it/ai/assisted",
+          "label": "AI / ML / AI-assisted разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend/onec",
+          "label": "Backend / 1С",
+          "count": 1
+        },
+        {
+          "path": "it/backend/dotnet",
+          "label": "Backend / C#/.NET",
+          "count": 1
+        },
+        {
+          "path": "it/qa/automation",
+          "label": "QA / Автотесты",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "ids": [
+        140176522,
+        1000168937,
+        140175317,
+        1000171025,
+        140155943,
+        140152365,
+        139824937,
+        139788079,
+        139627908,
+        138523888,
+        139252844
+      ]
+    },
+    {
       "at": "2026-12-05T03:41:23.434283758Z",
       "added": 1,
       "removed": 0,
