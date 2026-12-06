@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "at": "2026-12-06T21:56:57.459337135Z",
+      "added": 4,
+      "removed": 0,
+      "total": 728,
+      "tags": [
+        {
+          "path": "it/data",
+          "label": "Data Engineering",
+          "count": 1
+        },
+        {
+          "path": "it/qa",
+          "label": "QA",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "ids": [
+        140186284,
+        140185676,
+        140184899,
+        140028505
+      ]
+    },
+    {
       "at": "2026-12-06T13:38:13.742173021Z",
       "added": 3,
       "removed": 0,
