@@ -1,6 +1,143 @@
 {
   "items": [
     {
+      "at": "2026-12-07T15:36:47.202857583Z",
+      "added": 31,
+      "removed": 0,
+      "total": 763,
+      "tags": [
+        {
+          "path": "it/backend/go",
+          "label": "Backend / Go",
+          "count": 6
+        },
+        {
+          "path": "it/backend/python",
+          "label": "Backend / Python",
+          "count": 3
+        },
+        {
+          "path": "it/fullstack",
+          "label": "Fullstack",
+          "count": 3
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 3
+        },
+        {
+          "path": "it/ai/ml",
+          "label": "AI / ML / ML / Data Science",
+          "count": 2
+        },
+        {
+          "path": "it/backend/php",
+          "label": "Backend / PHP",
+          "count": 2
+        },
+        {
+          "path": "it/data",
+          "label": "Data Engineering",
+          "count": 2
+        },
+        {
+          "path": "it/devops",
+          "label": "DevOps",
+          "count": 2
+        },
+        {
+          "path": "it/frontend/react",
+          "label": "Frontend / React",
+          "count": 2
+        },
+        {
+          "path": "it/ai/llm",
+          "label": "AI / ML / LLM-разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend",
+          "label": "Backend",
+          "count": 1
+        },
+        {
+          "path": "it/backend/onec",
+          "label": "Backend / 1С",
+          "count": 1
+        },
+        {
+          "path": "it/backend/dotnet",
+          "label": "Backend / C#/.NET",
+          "count": 1
+        },
+        {
+          "path": "it/backend/node",
+          "label": "Backend / Node.js",
+          "count": 1
+        },
+        {
+          "path": "it/backend/scala",
+          "label": "Backend / Scala",
+          "count": 1
+        },
+        {
+          "path": "it/embedded",
+          "label": "Embedded",
+          "count": 1
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 1
+        },
+        {
+          "path": "it/database",
+          "label": "Базы данных",
+          "count": 1
+        },
+        {
+          "path": "it/support",
+          "label": "Поддержка",
+          "count": 1
+        }
+      ],
+      "untagged": 2,
+      "ids": [
+        1000171059,
+        1000171058,
+        1000171023,
+        140232800,
+        140213414,
+        140227350,
+        1000171055,
+        140217934,
+        1000171053,
+        140213216,
+        140212510,
+        136976633,
+        140208472,
+        1000171042,
+        1000171039,
+        1000171038,
+        140203556,
+        1000171035,
+        140203386,
+        140203242,
+        140203098,
+        140202970,
+        140202308,
+        140201333,
+        140200971,
+        1000171032,
+        140198947,
+        140197678,
+        1000171030,
+        140194853,
+        139881248
+      ]
+    },
+    {
       "at": "2026-12-07T03:35:55.856811808Z",
       "added": 4,
       "removed": 0,
