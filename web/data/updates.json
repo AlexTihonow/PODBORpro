@@ -1,6 +1,30 @@
 {
   "items": [
     {
+      "at": "2026-12-08T16:50:14.101318877Z",
+      "added": 3,
+      "removed": 0,
+      "total": 766,
+      "tags": [
+        {
+          "path": "it/qa/automation",
+          "label": "QA / Автотесты",
+          "count": 2
+        },
+        {
+          "path": "it/backend/onec",
+          "label": "Backend / 1С",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000169112,
+        1000168457,
+        1000166430
+      ]
+    },
+    {
       "at": "2026-12-07T15:36:47.202857583Z",
       "added": 31,
       "removed": 0,
