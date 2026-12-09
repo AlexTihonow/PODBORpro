@@ -1,6 +1,87 @@
 {
   "items": [
     {
+      "at": "2026-12-09T16:57:53.231886455Z",
+      "added": 15,
+      "removed": 0,
+      "total": 781,
+      "tags": [
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 5
+        },
+        {
+          "path": "it/devops",
+          "label": "DevOps",
+          "count": 3
+        },
+        {
+          "path": "it/backend/java",
+          "label": "Backend / Java",
+          "count": 2
+        },
+        {
+          "path": "it/backend/node",
+          "label": "Backend / Node.js",
+          "count": 2
+        },
+        {
+          "path": "it/frontend/vue",
+          "label": "Frontend / Vue",
+          "count": 2
+        },
+        {
+          "path": "it/ai/assisted",
+          "label": "AI / ML / AI-assisted разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend/python",
+          "label": "Backend / Python",
+          "count": 1
+        },
+        {
+          "path": "it/fullstack",
+          "label": "Fullstack",
+          "count": 1
+        },
+        {
+          "path": "it/mobile",
+          "label": "Mobile",
+          "count": 1
+        },
+        {
+          "path": "it/qa",
+          "label": "QA",
+          "count": 1
+        },
+        {
+          "path": "it/security",
+          "label": "Безопасность",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        140234574,
+        140232072,
+        140231250,
+        140230721,
+        140229883,
+        140224416,
+        140220491,
+        140218868,
+        140215967,
+        140205650,
+        140198953,
+        140198265,
+        140086705,
+        140036784,
+        137749988
+      ]
+    },
+    {
       "at": "2026-12-08T16:50:14.101318877Z",
       "added": 3,
       "removed": 0,
