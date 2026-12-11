@@ -1,6 +1,73 @@
 {
   "items": [
     {
+      "at": "2026-12-11T16:30:59.361158711Z",
+      "added": 6,
+      "removed": 0,
+      "total": 791,
+      "tags": [
+        {
+          "path": "it/devops",
+          "label": "DevOps",
+          "count": 2
+        },
+        {
+          "path": "it/ai/assisted",
+          "label": "AI / ML / AI-assisted разработка",
+          "count": 1
+        },
+        {
+          "path": "it/ai/llm",
+          "label": "AI / ML / LLM-разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend/java",
+          "label": "Backend / Java",
+          "count": 1
+        },
+        {
+          "path": "it/backend/node",
+          "label": "Backend / Node.js",
+          "count": 1
+        },
+        {
+          "path": "it/frontend/react",
+          "label": "Frontend / React",
+          "count": 1
+        },
+        {
+          "path": "it/frontend/vue",
+          "label": "Frontend / Vue",
+          "count": 1
+        },
+        {
+          "path": "it/fullstack",
+          "label": "Fullstack",
+          "count": 1
+        },
+        {
+          "path": "it/security",
+          "label": "Безопасность",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171097,
+        1000169830,
+        1000169823,
+        1000171096,
+        1000171095,
+        1000167262
+      ]
+    },
+    {
       "at": "2026-12-11T00:19:04.608517146Z",
       "added": 3,
       "removed": 0,
