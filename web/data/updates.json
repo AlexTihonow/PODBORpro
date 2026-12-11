@@ -1,6 +1,35 @@
 {
   "items": [
     {
+      "at": "2026-12-11T00:19:04.608517146Z",
+      "added": 3,
+      "removed": 0,
+      "total": 785,
+      "tags": [
+        {
+          "path": "it/backend/onec",
+          "label": "Backend / 1С",
+          "count": 1
+        },
+        {
+          "path": "it/frontend/vue",
+          "label": "Frontend / Vue",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171092,
+        1000171090,
+        1000171088
+      ]
+    },
+    {
       "at": "2026-12-10T06:57:07.415238802Z",
       "added": 1,
       "removed": 0,
