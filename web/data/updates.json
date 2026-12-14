@@ -1,6 +1,41 @@
 {
   "items": [
     {
+      "at": "2026-12-14T05:43:46.400922409Z",
+      "added": 4,
+      "removed": 0,
+      "total": 796,
+      "tags": [
+        {
+          "path": "it/ai/ml",
+          "label": "AI / ML / ML / Data Science",
+          "count": 1
+        },
+        {
+          "path": "it/backend/go",
+          "label": "Backend / Go",
+          "count": 1
+        },
+        {
+          "path": "it/data",
+          "label": "Data Engineering",
+          "count": 1
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171101,
+        1000171100,
+        1000171098,
+        1000171099
+      ]
+    },
+    {
       "at": "2026-12-13T01:16:06.93123349Z",
       "added": 1,
       "removed": 0,
