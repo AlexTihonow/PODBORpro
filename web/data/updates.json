@@ -1,6 +1,46 @@
 {
   "items": [
     {
+      "at": "2026-12-15T21:48:51.673069331Z",
+      "added": 4,
+      "removed": 0,
+      "total": 805,
+      "tags": [
+        {
+          "path": "it/ai",
+          "label": "AI / ML",
+          "count": 1
+        },
+        {
+          "path": "it/ai/llm",
+          "label": "AI / ML / LLM-разработка",
+          "count": 1
+        },
+        {
+          "path": "it/ai/ml",
+          "label": "AI / ML / ML / Data Science",
+          "count": 1
+        },
+        {
+          "path": "it/qa/automation",
+          "label": "QA / Автотесты",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171114,
+        1000169302,
+        1000171111,
+        1000171109
+      ]
+    },
+    {
       "at": "2026-12-15T02:00:45.674056281Z",
       "added": 5,
       "removed": 0,
