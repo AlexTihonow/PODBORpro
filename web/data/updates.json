@@ -1,6 +1,40 @@
 {
   "items": [
     {
+      "at": "2026-12-16T19:57:26.869726986Z",
+      "added": 3,
+      "removed": 0,
+      "total": 811,
+      "tags": [
+        {
+          "path": "it/backend/php",
+          "label": "Backend / PHP",
+          "count": 1
+        },
+        {
+          "path": "it/data",
+          "label": "Data Engineering",
+          "count": 1
+        },
+        {
+          "path": "it/qa/automation",
+          "label": "QA / Автотесты",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171123,
+        1000171120,
+        1000171119
+      ]
+    },
+    {
       "at": "2026-12-16T09:53:57.906365814Z",
       "added": 3,
       "removed": 0,
