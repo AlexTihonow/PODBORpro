@@ -1,6 +1,40 @@
 {
   "items": [
     {
+      "at": "2026-12-16T09:53:57.906365814Z",
+      "added": 3,
+      "removed": 0,
+      "total": 808,
+      "tags": [
+        {
+          "path": "it/backend/go",
+          "label": "Backend / Go",
+          "count": 1
+        },
+        {
+          "path": "it/backend/python",
+          "label": "Backend / Python",
+          "count": 1
+        },
+        {
+          "path": "it/fullstack",
+          "label": "Fullstack",
+          "count": 1
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171118,
+        1000169341,
+        1000171117
+      ]
+    },
+    {
       "at": "2026-12-15T21:48:51.673069331Z",
       "added": 4,
       "removed": 0,
