@@ -1,6 +1,40 @@
 {
   "items": [
     {
+      "at": "2026-12-17T15:53:14.228662912Z",
+      "added": 3,
+      "removed": 0,
+      "total": 814,
+      "tags": [
+        {
+          "path": "it/ai/llm",
+          "label": "AI / ML / LLM-разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend/dotnet",
+          "label": "Backend / C#/.NET",
+          "count": 1
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171128,
+        1000171127,
+        1000171126
+      ]
+    },
+    {
       "at": "2026-12-16T19:57:26.869726986Z",
       "added": 3,
       "removed": 0,
