@@ -1,6 +1,48 @@
 {
   "items": [
     {
+      "at": "2026-12-18T13:59:04.950872496Z",
+      "added": 6,
+      "removed": 0,
+      "total": 824,
+      "tags": [
+        {
+          "path": "it/backend/python",
+          "label": "Backend / Python",
+          "count": 1
+        },
+        {
+          "path": "it/data",
+          "label": "Data Engineering",
+          "count": 1
+        },
+        {
+          "path": "it/qa/manual",
+          "label": "QA / Ручное тестирование",
+          "count": 1
+        },
+        {
+          "path": "it/security",
+          "label": "Безопасность",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "ids": [
+        1000171142,
+        1000171141,
+        1000171140,
+        1000171138,
+        1000171137,
+        1000171136
+      ]
+    },
+    {
       "at": "2026-12-18T06:42:33.667846178Z",
       "added": 2,
       "removed": 0,
