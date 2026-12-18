@@ -1,6 +1,23 @@
 {
   "items": [
     {
+      "at": "2026-12-18T18:59:40.572738752Z",
+      "added": 1,
+      "removed": 0,
+      "total": 825,
+      "tags": [
+        {
+          "path": "it/analytics",
+          "label": "Аналитика",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171143
+      ]
+    },
+    {
       "at": "2026-12-18T13:59:04.950872496Z",
       "added": 6,
       "removed": 0,
