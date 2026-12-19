@@ -1,6 +1,29 @@
 {
   "items": [
     {
+      "at": "2026-12-19T14:17:18.72707719Z",
+      "added": 2,
+      "removed": 0,
+      "total": 827,
+      "tags": [
+        {
+          "path": "it/backend/java",
+          "label": "Backend / Java",
+          "count": 1
+        },
+        {
+          "path": "it/analytics",
+          "label": "Аналитика",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000168353,
+        1000163623
+      ]
+    },
+    {
       "at": "2026-12-18T18:59:40.572738752Z",
       "added": 1,
       "removed": 0,
