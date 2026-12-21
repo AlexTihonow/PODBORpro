@@ -1,6 +1,54 @@
 {
   "items": [
     {
+      "at": "2026-12-21T19:08:12.395340282Z",
+      "added": 7,
+      "removed": 0,
+      "total": 835,
+      "tags": [
+        {
+          "path": "it/ai/ml",
+          "label": "AI / ML / ML / Data Science",
+          "count": 2
+        },
+        {
+          "path": "it/analytics",
+          "label": "Аналитика",
+          "count": 2
+        },
+        {
+          "path": "it/ai/assisted",
+          "label": "AI / ML / AI-assisted разработка",
+          "count": 1
+        },
+        {
+          "path": "it/ai/llm",
+          "label": "AI / ML / LLM-разработка",
+          "count": 1
+        },
+        {
+          "path": "it/backend/go",
+          "label": "Backend / Go",
+          "count": 1
+        },
+        {
+          "path": "it/backend/java",
+          "label": "Backend / Java",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171152,
+        1000171151,
+        1000171150,
+        1000167929,
+        1000171149,
+        1000171148,
+        1000171147
+      ]
+    },
+    {
       "at": "2026-12-21T09:11:25.207043579Z",
       "added": 1,
       "removed": 0,
