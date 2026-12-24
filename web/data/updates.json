@@ -1,6 +1,29 @@
 {
   "items": [
     {
+      "at": "2026-12-24T11:39:10.237742471Z",
+      "added": 2,
+      "removed": 0,
+      "total": 846,
+      "tags": [
+        {
+          "path": "it/devops",
+          "label": "DevOps",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171172,
+        1000171171
+      ]
+    },
+    {
       "at": "2026-12-23T17:27:54.649718985Z",
       "added": 1,
       "removed": 0,
@@ -1054,23 +1077,6 @@
         139627908,
         138523888,
         139252844
-      ]
-    },
-    {
-      "at": "2026-12-05T03:41:23.434283758Z",
-      "added": 1,
-      "removed": 0,
-      "total": 706,
-      "tags": [
-        {
-          "path": "it/backend/node",
-          "label": "Backend / Node.js",
-          "count": 1
-        }
-      ],
-      "untagged": 0,
-      "ids": [
-        139586286
       ]
     }
   ]
