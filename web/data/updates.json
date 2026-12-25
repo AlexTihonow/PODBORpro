@@ -1,6 +1,23 @@
 {
   "items": [
     {
+      "at": "2026-12-25T19:56:21.840462879Z",
+      "added": 1,
+      "removed": 0,
+      "total": 849,
+      "tags": [
+        {
+          "path": "it/frontend/react",
+          "label": "Frontend / React",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "ids": [
+        1000171179
+      ]
+    },
+    {
       "at": "2026-12-24T18:51:54.687747832Z",
       "added": 2,
       "removed": 0,
@@ -1008,41 +1025,6 @@
         139437492,
         140175011,
         140108694
-      ]
-    },
-    {
-      "at": "2026-12-05T21:57:13.423587255Z",
-      "added": 4,
-      "removed": 0,
-      "total": 721,
-      "tags": [
-        {
-          "path": "it/backend/go",
-          "label": "Backend / Go",
-          "count": 2
-        },
-        {
-          "path": "it/ai/assisted",
-          "label": "AI / ML / AI-assisted разработка",
-          "count": 1
-        },
-        {
-          "path": "it/ai/llm",
-          "label": "AI / ML / LLM-разработка",
-          "count": 1
-        },
-        {
-          "path": "it/management",
-          "label": "Менеджмент",
-          "count": 1
-        }
-      ],
-      "untagged": 1,
-      "ids": [
-        140140140,
-        140103638,
-        139802758,
-        139732555
       ]
     }
   ]
