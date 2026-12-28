@@ -1,6 +1,30 @@
 {
   "items": [
     {
+      "at": "2026-12-28T11:43:33.374543519Z",
+      "added": 3,
+      "removed": 0,
+      "total": 853,
+      "tags": [
+        {
+          "path": "it/security",
+          "label": "Безопасность",
+          "count": 1
+        },
+        {
+          "path": "it/management",
+          "label": "Менеджмент",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "ids": [
+        1000171183,
+        1000171168,
+        1000171180
+      ]
+    },
+    {
       "at": "2026-12-26T13:18:03.880346346Z",
       "added": 1,
       "removed": 0,
@@ -993,36 +1017,6 @@
         139071796,
         139865943,
         139687456
-      ]
-    },
-    {
-      "at": "2026-12-06T21:56:57.459337135Z",
-      "added": 4,
-      "removed": 0,
-      "total": 728,
-      "tags": [
-        {
-          "path": "it/data",
-          "label": "Data Engineering",
-          "count": 1
-        },
-        {
-          "path": "it/qa",
-          "label": "QA",
-          "count": 1
-        },
-        {
-          "path": "it/management",
-          "label": "Менеджмент",
-          "count": 1
-        }
-      ],
-      "untagged": 1,
-      "ids": [
-        140186284,
-        140185676,
-        140184899,
-        140028505
       ]
     }
   ]
